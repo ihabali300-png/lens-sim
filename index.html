@@ -81,6 +81,30 @@ body.fs #hint{bottom:auto;top:10px}
 #fsbar.t1{gap:5px}#fsbar.t1 button{padding:5px 8px}#fsbar.t1 #fsName{padding:5px 9px}
 #fsbar.t2 #fsDes small{display:none}#fsbar.t2 #fsDesI svg{width:30px;height:24px}
 #fsbar.t3 #fsBrand .bn{display:none}#fsbar.t3 #fsName{font-size:13px}
+body.sv #g3dB{display:none}
+#g3d{position:fixed;inset:0;z-index:3500;background:#0d1430;color:#fff;display:flex;flex-direction:column;direction:rtl;padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+#g3d[hidden]{display:none!important}
+.g3dTop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 6px}
+.g3dTop b{color:#e8c46a;font-size:16px}
+.g3dTop button{width:38px;height:38px;border-radius:50%;border:1px solid #3a4a8a;background:#1e2a58;color:#fff;font-size:18px;padding:0}
+#g3dView{position:relative;flex:1;min-height:200px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1d2a5c,#0b1128);touch-action:none}
+#g3dView canvas{display:block;width:100%;height:100%}
+#g3dLoad,#g3dErr{position:absolute;inset:auto 0 45% 0;text-align:center;font-size:14px;color:#dce4fb}
+#g3dErr{color:#ffb3b3}
+#g3dLoad[hidden],#g3dErr[hidden]{display:none}
+#g3dName{position:absolute;top:8px;right:10px;font-weight:700;color:#e8c46a;font-size:14px;background:rgba(13,20,48,.7);padding:3px 10px;border-radius:10px}
+#g3dTip{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:#a4b0d6}
+#g3dGens{display:flex;justify-content:center;gap:5px;margin:10px auto 6px;flex-wrap:nowrap;max-width:460px;width:100%}
+#g3dGens button{flex:1 1 0;min-width:0;padding:5px 3px;border-radius:12px;border:1px solid #3a4a8a;background:#1e2a58;color:#fff;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+#g3dGens button b{font-size:14px}#g3dGens button small{font-size:9px;color:#a4b0d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#g3dGens button[aria-pressed=true]{background:var(--accent);color:#231a04;border-color:var(--accent)}
+#g3dGens button[aria-pressed=true] small{color:#3a2d06}
+.g3dKey{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#dce4fb;margin:2px 0 8px}
+.g3dKey span{display:flex;align-items:center;gap:5px}.g3dKey i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.g3dStats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.g3dStats div{background:#16204a;border:1px solid #2d3a72;border-radius:12px;padding:6px;text-align:center}
+.g3dStats small{display:block;font-size:11px;color:#a4b0d6}.g3dStats b{font-size:17px;color:#fff}
+.g3dNote{margin:6px 0 0;text-align:center;font-size:11px;color:#8d98bf}
 #techMenu{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:3050;display:flex;gap:8px;padding:8px;border-radius:16px;background:rgba(13,20,48,.92);border:1px solid rgba(232,196,106,.55);direction:rtl}
 #techMenu button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 12px;border-radius:12px;background:#1e2a58;border:1px solid #3a4a8a;color:#fff;white-space:nowrap}
 #techMenu button b{color:#e8c46a;font-size:14px}#techMenu button small{font-size:11px;color:#c9d3f2}
@@ -205,10 +229,19 @@ body.fs.split .peek{display:none}
 #camMsg{background:var(--panel);border-inline-start:4px solid var(--accent);border-radius:8px;padding:8px 10px}
 @media (prefers-reduced-motion:reduce){.meter .fill{transition:none}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="alF" color-interpolation-filters="sRGB"><feColorMatrix id="alM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
 <div id="focusRing"></div>
+<div id="g3d" hidden>
+  <div class="g3dTop"><button id="g3dX" aria-label="رجوع">✕</button><b>🔬 أجيال البروجرسيف</b><button id="g3dHome" aria-label="رجّع العدسة">⟲</button></div>
+  <div id="g3dView"><div id="g3dLoad" hidden>⏳ بيتحمّل <span id="g3dPct">0%</span></div><div id="g3dErr" hidden>⚠️ الموديل ماتحمّلش، اتأكد من النت وجرّب تاني</div><div id="g3dName"></div><div id="g3dTip">☝️ لف بصباع · 🤏 كبّر بصباعين</div></div>
+  <div id="g3dGens"></div>
+  <div class="g3dKey"><span><i style="background:#8cc8ff"></i>رؤية واضحة (أقل من 0.5)</span><span><i style="background:#ffd21a"></i>تشويش خفيف (0.5 لـ 1)</span><span><i style="background:#f01a1a"></i>تشويش عالي (أكتر من 1)</span></div>
+  <div class="g3dStats"><div><small>طول الممر</small><b id="g3dL">–</b></div><div><small>أقصى تشويش</small><b id="g3dA">–</b></div><div><small>المنطقة الواضحة</small><b id="g3dC">–</b></div></div>
+  <p class="g3dNote">علامة ➕ هي نقطة الفيتنج، والدايرة هي نقطة القراية · الإضافة ‎+2.00</p>
+</div>
 <div id="techMenu" hidden></div>
 <div id="techCap" hidden><div class="ph" id="techPh"></div><b id="techT"></b><span id="techS"></span><div class="bar"><i id="techBar"></i></div></div>
 <div id="techDot" hidden>👁️</div>
@@ -272,7 +305,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v79</div>
+  <div id="ver">v80</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <button class="big" id="fsGo">عرض بملء الشاشة</button>
@@ -309,6 +342,7 @@ body.fs.split .peek{display:none}
     <button data-z="mid" aria-pressed="false">🟢 متوسط</button>
     <button data-z="near" aria-pressed="false">🟠 قريب</button>
   </div>
+  <button id="g3dB" class="big" style="margin-top:8px">🔬 أجيال البروجرسيف 3D</button>
   <p class="sub" id="cmpHint" style="margin-top:6px"></p>
 </section>
 <section class="card" id="tPanel" aria-label="العدسات المتغيرة">
@@ -351,7 +385,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 79 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 80 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -759,7 +793,7 @@ function msg(t){const m=$('camMsg');m.textContent=t||'';m.hidden=!t}
 function stopLive(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(vid){try{vid.pause();vid.srcObject=null}catch(_){}vid=null}if(typeof syncSrc==='function')syncSrc()}
 /* live loop: one render per new camera frame (max ~30/s, not 120/s on fast screens), resolution adapts to the phone's speed */
 let lastT=0,PERF=2,pEma=16,pN=0;
-function loop(now){if(SRC!=='live')return;raf=requestAnimationFrame(loop);now=now||performance.now();
+function loop(now){if(SRC!=='live')return;raf=requestAnimationFrame(loop);if(window.__g3dOpen)return;now=now||performance.now();
   if(now-lastT<31||vid.readyState<2)return;lastT=now;
   const t0=performance.now();coverInto(vid,vid.videoWidth,vid.videoHeight,rot);draw();const dt=performance.now()-t0;
   pEma=pEma*.85+dt*.15;if(++pN>20){pN=0;
@@ -779,12 +813,12 @@ $('live').addEventListener('click',async()=>{
   }catch(e){stopLive();
     const n=e&&e.name||'', inFrame=(()=>{try{return window.self!==window.top}catch(_){return true}})();
     let t;
-    if(inFrame) t='الصفحة مفتوحة جوه Claude، وClaude بيقفل الكاميرا. افتح رابط GitHub من Chrome: ihabali300-png.github.io/lens-sim';
+    if(inFrame) t='الصفحة مفتوحة جوه تطبيق تاني بيقفل الكاميرا. افتح الرابط من Chrome: ihabali300-png.github.io/lens-sim';
     else if(!window.isSecureContext||!navigator.mediaDevices) t='المتصفح ده مش بيسمح بالكاميرا. افتح الرابط من Chrome، ولازم يبدأ بـ https.';
     else if(n==='NotAllowedError') t='إذن الكاميرا مرفوض. دوس على القفل 🔒 جنب الرابط فوق ⬅️ الأذونات ⬅️ الكاميرا ⬅️ سماح، وبعدين اعمل تحديث للصفحة.';
     else if(n==='NotFoundError'||n==='OverconstrainedError') t='مش لاقي كاميرا على الجهاز ده.';
     else if(n==='NotReadableError') t='الكاميرا شغالة في تطبيق تاني. اقفله وجرّب تاني.';
-    else t='الكاميرا ما اشتغلتش (الخطأ: '+(n||'غير معروف')+'). ابعت الرسالة دي لـ Claude.';
+    else t='الكاميرا ما اشتغلتش (الخطأ: '+(n||'غير معروف')+'). صوّر الرسالة دي واحتفظ بيها.';
     msg(t+' ولحد ما تتحل، زرار "صوّر المكان" شغال.');
   }
 });
@@ -1513,6 +1547,17 @@ function setMode(m){
   render();if(typeof syncZ==='function')syncZ();layout();
 }
 /* ---------- start screen + back button ---------- */
+/* progressive generations 3D viewer: three.js and each model load only when needed */
+let G3D=null;
+async function g3dSync(on){window.__g3dOpen=on;$('g3d').hidden=!on;
+  if(!on){if(G3D)G3D.close();return}
+  try{if(!G3D){$('g3dLoad').hidden=false;$('g3dPct').textContent='';G3D=await import('./gen3d.js?v='+VER);
+      $('g3dGens').innerHTML=G3D.GENS.map((g,i)=>'<button data-i="'+i+'" aria-pressed="false"><b>'+g.id+'</b><small>'+g.ar+'</small></button>').join('');
+      $('g3dGens').querySelectorAll('button').forEach(b=>b.onclick=()=>G3D.select(+b.dataset.i));
+      $('g3dHome').onclick=()=>G3D.resetView()}
+    if(!$('g3d').hidden)G3D.open()}catch(e){$('g3dLoad').hidden=true;$('g3dErr').hidden=false}}
+$('g3dB').addEventListener('click',()=>goHash('pal-3d'));
+$('g3dX').addEventListener('click',()=>history.back());
 function goHash(h){if(location.hash.slice(1)!==h)location.hash=h;else route()}
 function route(){
   const h=location.hash.slice(1),m=h.split('-')[0];
@@ -1521,6 +1566,7 @@ function route(){
     const full=h.endsWith('-full'),inFs=document.body.classList.contains('fs');
     if(full&&!inFs)doEnterFs();else if(!full&&inFs)doExitFs();
   } else {if(document.body.classList.contains('fs'))doExitFs();$('home').hidden=false}
+  g3dSync(h==='pal-3d');
 }
 window.addEventListener('hashchange',route);
 document.querySelectorAll('#home [data-m]').forEach(b=>b.addEventListener('click',()=>goHash(b.dataset.m)));
@@ -1528,8 +1574,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=79;
-const NOTE='زرار ⚙️ في ملء الشاشة لعدسات بريلمان بروجرسيف: عروض حية لتقنيات فيلد ماكس، وباث فيجن، ونيو أدابت، وفري فورم|كل عرض بيوري العدسة العادية الأول، وبعدها عدسة بريلمان';
+const VER=80;
+const NOTE='جديد في البروجرسيف: زرار أجيال البروجرسيف 3D، خمس أجيال تلفّها وتكبّرها بصباعك|تحت العدسة مفتاح الألوان، وطول الممر، وأقصى تشويش، ونسبة الوضوح';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
