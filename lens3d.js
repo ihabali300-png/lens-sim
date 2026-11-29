@@ -326,14 +326,36 @@ function wiped(x, W2, H2, dpr, c, draw) {
     x.font = (18 * dpr) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🧻', bx, H2 * 0.55);
   }
 }
-function paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, C) {
+/* progressive lens over the picture: top = far, middle = intermediate, bottom = reading, blurred sides.
+   Each point is blurred by the gap between its real distance (depth map) and the distance that part of the lens is made for */
+const ZM = document.createElement('canvas'); ZM.width = 72; ZM.height = 40;
+function progZones(x, W2, H2, dw, dh, T) {
+  const m = ZM.getContext('2d'), id = m.createImageData(72, 40), d = id.data, ox = (W2 - dw) / 2, oy = (H2 - dh) / 2;
+  for (let j = 0; j < 40; j++) for (let i = 0; i < 72; i++) {
+    const px = (i + 0.5) / 72 * W2, py = (j + 0.5) / 40 * H2;
+    const X = ((i + 0.5) / 72 - 0.5) * 52, y = (0.5 - (j + 0.5) / 40) * 36 - 3;
+    const q = API.depthAt((px - ox) / dw, (py - oy) / dh);
+    let b = Math.min(1, Math.max(0, (Math.abs(API.need(y) - q) - 0.14) * 1.9));
+    const hw = API.halfW(T, y), side = Math.min(1, Math.max(0, (Math.abs(X) - hw) / 4));
+    b = Math.max(b, side * 0.95);
+    const o = (j * 72 + i) * 4; d[o] = d[o + 1] = d[o + 2] = 0; d[o + 3] = b * 255;
+  }
+  m.putImageData(id, 0, 0);
+  BL.width = W2; BL.height = H2;
+  const bx = BL.getContext('2d'); bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, W2, H2); bx.drawImage(TMP, 0, 0, W2, H2);
+  bx.globalCompositeOperation = 'destination-in'; bx.imageSmoothingEnabled = true; bx.drawImage(ZM, 0, 0, W2, H2); bx.globalCompositeOperation = 'source-over';
+  x.globalAlpha = 1; x.drawImage(BL, 0, 0);
+}
+function paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, C, TZ) {
   x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
   x.drawImage(src, (W2 - dw) / 2, (H2 - dh) / 2, dw, dh);
+  TMP.width = W2 >> 2; TMP.height = H2 >> 2;
+  const tx = TMP.getContext('2d'); tx.filter = 'blur(3px)'; tx.drawImage(cv, 0, 0, TMP.width, TMP.height); tx.filter = 'none';
+  if (!API.sv() && TZ) progZones(x, W2, H2, dw, dh, TZ);
+  else {
   /* lens design: soft blur that starts at the edge of the clear zone and grows toward the sides */
   const cw = W2 * (API.sv() ? Math.min(0.9, 0.55 + 0.6 * (C - 0.4)) : Math.min(0.85, 0.3 + 0.48 * (C - 0.55) / 0.25));
   const edgeA = API.sv() ? Math.min(0.9, 0.35 + 0.9 * (0.85 - C)) : Math.min(0.95, 0.45 + 1.4 * (0.82 - C));
-  TMP.width = W2 >> 2; TMP.height = H2 >> 2;
-  const tx = TMP.getContext('2d'); tx.filter = 'blur(3px)'; tx.drawImage(cv, 0, 0, TMP.width, TMP.height); tx.filter = 'none';
   BL.width = W2; BL.height = H2;
   const bx = BL.getContext('2d'); bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, W2, H2); bx.drawImage(TMP, 0, 0, W2, H2);
   const gm = bx.createLinearGradient(0, 0, W2, 0), e0 = (W2 - cw) / 2 / W2, e1 = 1 - e0;
@@ -341,6 +363,7 @@ function paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, C) {
   gm.addColorStop(e1 - 0.03, 'rgba(0,0,0,0)'); gm.addColorStop(Math.min(0.99, e1 + 0.12), 'rgba(0,0,0,' + edgeA * 0.85 + ')'); gm.addColorStop(1, 'rgba(0,0,0,' + edgeA + ')');
   bx.globalCompositeOperation = 'destination-in'; bx.fillStyle = gm; bx.fillRect(0, 0, W2, H2); bx.globalCompositeOperation = 'source-over';
   x.drawImage(BL, 0, 0);
+  }
   /* anti-reflection missing: glare spots, washed-out contrast, ghost image */
   const ar = I('ar');
   if (ar > 0.05) {
@@ -435,9 +458,9 @@ function preview() {
   if (split >= 0) {
     /* before / after: one side an ordinary lens (basic design, no coatings), the other this lens */
     if (PB.width !== W2 || PB.height !== H2) { PB.width = W2; PB.height = H2; }
-    paintFX(PB, PB.getContext('2d'), W2, H2, dpr, src, dw, dh, () => 1, clearPct(0) / 100);
+    paintFX(PB, PB.getContext('2d'), W2, H2, dpr, src, dw, dh, () => 1, clearPct(0) / 100, API.lenses[0]);
   }
-  paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, clearPct(shownDesign()) / 100);
+  paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, clearPct(shownDesign()) / 100, st.design ? t : API.lenses[0]);
   if (split >= 0) {
     const sx = split * W2;
     x.save(); x.beginPath(); x.rect(sx, 0, W2 - sx, H2); x.clip(); x.globalAlpha = 1; x.drawImage(PB, 0, 0); x.restore();
