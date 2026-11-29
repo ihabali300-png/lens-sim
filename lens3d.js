@@ -101,8 +101,8 @@ function setup() {
   lensHolder = new THREE.Group(); scene.add(lensHolder);
   layerGroup = new THREE.Group(); scene.add(layerGroup);
   controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
-  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = true; controls.screenSpacePanning = true;
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
   controls.addEventListener('start', () => { userMoved = true; });
   new ResizeObserver(resize).observe(wrap);
   resize();
@@ -207,8 +207,8 @@ function refreshLens() {
   loadDesign(di, g => { if (shownDesign() !== di) return; lensHolder.clear(); lensHolder.add(g); lensFront = g.userData.front || 0.003; });
 }
 function chips() {
-  const t = T(), html = ['<button data-k="design" class="' + (st.design ? 'on' : '') + '"><b>🎯 التصميم</b><small>' + API.desName(t) + '</small></button>'];
-  LAYERS.forEach(L => {
+  const t = T(), html = ['<button data-k="design" class="' + (st.design ? 'on' : '') + '"><b>🎯 ' + API.desName(t) + '</b><small>' + '★'.repeat(Math.min(5, designOf(t) + (API.sv() ? 2 : 1))) + '</small></button>'];
+  ['hard', 'ar', 'blue', 'uv', 'fog', 'dust', 'clean'].map(k => LAYERS.find(L => L.k === k)).forEach(L => {
     const lv = levelOf(t, L), has = lv >= 2;
     html.push('<button data-k="' + L.k + '" class="' + (!has ? 'no' : st[L.k] ? 'on' : '') + '"' + (has ? '' : ' disabled') + '><b>' + L.ic + ' ' + L.ar + '</b><small>' +
       (has ? '★'.repeat(lv) : 'مش موجودة') + '</small></button>');
