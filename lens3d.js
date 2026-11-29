@@ -239,8 +239,9 @@ function caption(k) {
   const L = LAYERS.find(x => x.k === k);
   $('l3Cap').textContent = st[k] ? '✓ ' + L.ar + ' رجعت تحميك' : L.off;
 }
-function toggle(k) { st[k] = !st[k]; chips(); caption(k); if (k === 'design') { refreshLens(); stats(); } }
+function toggle(k) { st[k] = !st[k]; if (CYC[k]) dayT0 = performance.now(); chips(); caption(k); if (k === 'design') { refreshLens(); stats(); } }
 function setLens(i) {
+  dayT0 = performance.now();
   idx = (i + API.lenses.length) % API.lenses.length;
   st = { design: true }; LAYERS.forEach(L => st[L.k] = true);
   chips(); stats(); caption(); refreshLens();
@@ -305,16 +306,26 @@ let split = -1;
 let specks = null;
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 /* fog, dust and smudges are not there all the time: they build up with use and get wiped off, again and again */
-const CYC = { fog: [7, 0], dust: [9, 2.3], clean: [8, 4.6] };
-function cyc(k) {
-  const [P, off] = CYC[k], t = performance.now() / 1000 + off, p = (t % P) / P, n = Math.floor(t / P);
-  const ss = v => v * v * (3 - 2 * v);
-  if (p < 0.12) return { a: 0, wx: -1, n };
-  if (p < 0.55) return { a: ss((p - 0.12) / 0.43), wx: -1, n };
-  if (p < 0.72) return { a: 1, wx: -1, n };
-  if (p < 0.88) return { a: 1, wx: (p - 0.72) / 0.16, n };
-  return { a: 0, wx: -1, n: n + 1 };
+/* a day with this lens: fog, dust and smudges build up and get wiped.
+   How many wipes a day depends on the lens' coatings, and the count starts again whenever the lens changes */
+const CYC = { fog: 1, dust: 1, clean: 1 }, DAY = 45;
+let dayT0 = performance.now();
+function wipesPerDay() {
+  const t = T(), base = { fog: 6, dust: 5, clean: 5 };
+  let n = 0;
+  for (const k in base) { const L = LAYERS.find(l => l.k === k), lv = levelOf(t, L);
+    n += lv < 2 || !st[k] ? base[k] : Math.max(0, Math.round(base[k] * (5 - lv) / 4)); }
+  return Math.max(1, n);
 }
+function dayState() {
+  const e = (performance.now() - dayT0) / 1000, p = (e % DAY) / DAY, N = wipesPerDay();
+  if (!N) return { a: 0, wx: -1, done: 0, N, p };
+  const seg = p * N, i = Math.floor(seg), f = seg - i, ss = v => v * v * (3 - 2 * v);
+  return { a: ss(Math.min(1, f / 0.8)), wx: f > 0.86 ? (f - 0.86) / 0.14 : -1, done: i, N, p };
+}
+function cyc() { return dayState(); }
+function clock(p) { const m = Math.round((8 + p * 15) * 60), h = Math.floor(m / 60), mm = String(m % 60 - m % 15).padStart(2, '0');
+  return (h % 12 || 12) + ':' + mm + (h < 12 ? ' ص' : ' م'); }
 /* run an effect only on the part the cloth has not wiped yet, and draw the cloth */
 function wiped(x, W2, H2, dpr, c, draw) {
   if (c.a <= 0.01) return;
@@ -470,10 +481,12 @@ function preview() {
     x.beginPath(); x.arc(sx, H2 / 2, 13 * dpr, 0, 7); x.fill();
     x.fillStyle = '#0d1430'; x.font = '700 ' + (13 * dpr) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⇆', sx, H2 / 2 + dpr);
   }
-  const warn = LAYERS.filter(L => I(L.k) > 0.5).map(L => L.ic + ' ' + L.warn + (CYC[L.k] ? ' · 🧻×' + Math.max(1, cyc(L.k).n % 12 + 1) : '')).join('|');
+  const warn = LAYERS.filter(L => I(L.k) > 0.5).map(L => L.ic + ' ' + L.warn).join('|');
+  const D = dayState(), dt = '🕘 ' + clock(D.p) + ' · 🧻 ' + D.done + ' من ' + D.N + (D.N === 1 ? ' مسحة' : ' مسحات') + ' النهارده';
+  if (dt !== lastDay) { lastDay = dt; $('l3Day').textContent = dt; }
   if (warn !== lastWarn) { lastWarn = warn; const ws = warn ? warn.split('|') : []; $('l3Warn').className = ws.length > 1 ? 'many' : ''; $('l3Warn').innerHTML = ws.map(w => '<span>⚠️ ' + w + '</span>').join(''); }
 }
-let lastWarn = null;
+let lastWarn = null, lastDay = null;
 
 /* ---------- open / close ---------- */
 export function open(api) {
