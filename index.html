@@ -56,7 +56,7 @@ body.fs.split #fsSel{display:flex}
 #fsSel select{flex:1;min-width:0;background:rgba(240,195,106,.95);color:#231a04;font-weight:700;border-color:transparent;direction:rtl}
 .arr{flex:none;width:58px;padding:8px 0;background:rgba(13,20,48,.82);border-color:rgba(255,255,255,.3);font-size:16px}
 body.fs #hint{display:none}
-#updB{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:3100;width:42px;height:42px;border-radius:50%;border:1px solid #3a4a8a;background:rgba(20,30,70,.85);color:#e8c46a;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+#updB{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:3100;width:42px;height:42px;border-radius:50%;border:1px solid #3a4a8a;background:rgba(20,30,70,.85);color:#e8c46a;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
 #updB i{display:none;position:absolute;top:-2px;right:-2px;width:14px;height:14px;border-radius:4px;background:#e53935;border:2px solid #0d1430}
 #updB.has i{display:block}
 #updB.spin{animation:updSp .8s linear infinite}@keyframes updSp{to{transform:rotate(360deg)}}
@@ -254,7 +254,19 @@ body.fs #ver{display:none}
 .qa{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}
 .qa button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 2px!important;font-size:11.5px!important;font-weight:600;border-radius:14px!important;background:var(--panel2);line-height:1.2}
 .qa i{font-style:normal;font-size:20px;line-height:1.1}
-.secT{font-size:15px;margin:0 0 10px;color:var(--accent)}
+.secT{font-size:15px;margin:0;color:var(--accent);font-weight:700;white-space:nowrap}
+.acc{padding-top:10px;padding-bottom:10px}
+.accH{display:flex;align-items:center;gap:8px;width:100%;background:none!important;border:0!important;padding:4px 2px!important;text-align:right;color:inherit}
+.accS{flex:1;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.chev{font-size:18px;color:var(--accent);transition:transform .25s;line-height:1}
+.acc:not(.closed) .chev{transform:rotate(180deg)}
+.accB{overflow:hidden;transition:max-height .3s ease;max-height:1400px;margin-top:8px}
+.acc.closed .accB{max-height:0;margin-top:0}
+body.fs #tPanel.pop .accB{max-height:none!important;margin-top:8px}
+body.fs #tPanel.pop .chev{display:none}
+/* main tool: lens from the inside */
+.qa #g3dB{background:linear-gradient(135deg,#f3d27a,#c9973a)!important;color:#231a04!important;border-color:#f3d27a!important;box-shadow:0 0 0 2px rgba(243,210,122,.25),0 6px 18px rgba(232,196,106,.45);animation:g3dGlow 2.4s ease-in-out infinite}
+@keyframes g3dGlow{50%{box-shadow:0 0 0 4px rgba(243,210,122,.12),0 6px 24px rgba(232,196,106,.7)}}
 #scn button{font-size:13px;padding:8px 2px}
 #scn button[aria-pressed="true"],#live[aria-pressed="true"]{background:var(--accent);color:#231a04}
 #ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -362,7 +374,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v89</div>
+  <div id="ver">v90</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -384,8 +396,9 @@ body.fs.split .peek{display:none}
 <button class="big" id="inst" hidden style="background:var(--panel2);color:var(--ink);border-color:var(--line)">📲 ثبّت المحاكي كتطبيق (ملء شاشة كامل)</button>
 
 
-<section class="card" aria-label="اختيار العدسة">
-  <h2 class="secT">👓 اختار العدسة</h2>
+<section class="card acc closed" id="accLens" aria-label="اختيار العدسة">
+  <button class="accH" aria-expanded="false"><span class="secT">👓 اختار العدسة</span><span class="accS" id="accLensS"></span><span class="chev">⌄</span></button>
+  <div class="accB">
   <div class="grid3" id="brands"></div>
   <div class="grid3" id="tiers" style="margin-top:8px"></div>
   <div class="seg" style="margin-top:10px">
@@ -400,9 +413,11 @@ body.fs.split .peek{display:none}
     <button data-z="near" aria-pressed="false">🟠 قريب</button>
   </div>
   <p class="sub" id="cmpHint" style="margin-top:6px"></p>
+  </div>
 </section>
-<section class="card" id="tPanel" aria-label="العدسات المتغيرة">
-  <div class="row" style="justify-content:space-between"><h2 style="font-size:17px">🕶️ العدسة المتغيرة</h2><button id="tClose" aria-label="إغلاق">✕</button></div>
+<section class="card acc closed" id="tPanel" aria-label="العدسات المتغيرة">
+  <div class="row" style="justify-content:space-between;gap:6px"><button class="accH" aria-expanded="false"><span class="secT">🕶️ العدسة المتغيرة</span><span class="accS" id="accTintS"></span><span class="chev">⌄</span></button><button id="tClose" aria-label="إغلاق">✕</button></div>
+  <div class="accB">
   <div class="grid3" id="tType" style="margin-top:8px">
     <button data-t="none" aria-pressed="true">⚪ صافية</button>
     <button data-t="photo" aria-pressed="false">🌗 فوتوكروميك</button>
@@ -411,6 +426,7 @@ body.fs.split .peek{display:none}
   <div id="tDots"></div>
   <div class="seg" style="margin-top:8px"><button class="sunB" style="flex:1"></button><button class="spdB" style="flex:1"></button></div>
   <p class="sub" style="font-size:12.5px;margin-top:6px">🌤️ تلقائي: في المشهد "جوه وبرّه" أو مع الكاميرا والصور، فيه خط أصفر في النص: حرّك العدسة يمين ناحية ☀️ برّه تغمق، وشمال ناحية 🏠 جوه تصفى. ⏩ بيسرّع الوقت للعرض، و×1 هو الوقت الحقيقي.</p>
+  </div>
 </section>
 
 <section class="card">
@@ -441,7 +457,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 89 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 90 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1107,7 +1123,7 @@ function render(){
   $('iComf').innerHTML=COMF_L.map((l,k)=>`<div><span>${l}</span>${st(CR[k])}</div>`).join('');
   $('iTech').innerHTML=T.tech.map(([n,b])=>`<div class="tch"><b>${n}</b><span>${b}</span></div>`).join('');
   $('iLux').hidden=!T.lux;if(T.lux)$('iLux').innerHTML=`<b>${T.lux.t}</b> ${T.lux.l.join(' · ')}`;
-  $('fsName').innerHTML=nameHTML(T);$('fsTech').hidden=!techsOf(T).length;{const D=desOf(T),i=DESIGNS.indexOf(D);$('fsDesT').innerHTML='<i>تصميم</i> '+D.ar;$('fsDesS').textContent=D.sub;$('fsDesI').innerHTML=desIcon(i)}
+  $('fsName').innerHTML=nameHTML(T);if($('accLensS'))$('accLensS').textContent=full(T)+(S.cmp>=0&&S.cmpOn?' ⚖️ '+full(LENSES[S.cmp]):'');$('fsTech').hidden=!techsOf(T).length;{const D=desOf(T),i=DESIGNS.indexOf(D);$('fsDesT').innerHTML='<i>تصميم</i> '+D.ar;$('fsDesS').textContent=D.sub;$('fsDesI').innerHTML=desIcon(i)}
   $('fsBrand').innerHTML=['🇰🇷','🇯🇵','🇩🇪'][T.b]+'<span class="bn"> '+BRANDS[T.b].from+'</span>';
   if(typeof syncSplit==='function')syncSplit();
   const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
@@ -1545,6 +1561,7 @@ function tintPanel(){
   $('tDots').innerHTML=T?T.cols.map(([n,c],i)=>'<button class="dot" data-i="'+i+'" aria-pressed="'+(i===S.tcol)+'"><i style="background:'+c+'"></i><small>'+n+'</small></button>').join(''):'';
   document.querySelectorAll('.sunB').forEach(b=>b.textContent={auto:'🌤️ تلقائي',sun:'☀️ شمس',shade:'🏠 ضل'}[S.sun]);
   document.querySelectorAll('.spdB').forEach(b=>b.textContent='⏩ ×'+S.spd);
+  {const b=$('tType').querySelector('[aria-pressed="true"]');$('accTintS').textContent=b?b.textContent.trim():''}
   tintUi(tintTarget());draw();
 }
 function setTint(t){S.tint=t;if(SRC==='live')setTimeout(camCtl,50);S.tcol=Math.min(S.tcol,t==='none'?0:TINTS[t].cols.length-1);S.dk=0;S.ever=false;tintPanel();tintRun()}
@@ -1553,6 +1570,9 @@ $('tDots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(!b)r
 document.querySelectorAll('.sunB').forEach(b=>b.addEventListener('click',()=>{S.sun={auto:'sun',sun:'shade',shade:'auto'}[S.sun];tintPanel();tintRun()}));
 document.querySelectorAll('.spdB').forEach(b=>b.addEventListener('click',()=>{S.spd={1:5,5:20,20:1}[S.spd];tintPanel()}));
 $('fsTint').addEventListener('click',()=>{$('tPanel').classList.toggle('pop')});
+document.querySelectorAll('.acc').forEach(a=>{const h=a.querySelector('.accH'),k='acc_'+a.id;
+  try{if(localStorage.getItem(k)==='1'){a.classList.remove('closed');h.setAttribute('aria-expanded','true')}}catch(_){}
+  h.addEventListener('click',()=>{const open=a.classList.toggle('closed')===false;h.setAttribute('aria-expanded',open);try{localStorage.setItem(k,open?'1':'0')}catch(_){}})});
 $('tClose').addEventListener('click',()=>{$('tPanel').classList.remove('pop')});
 tintPanel();
 
@@ -1634,8 +1654,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=89;
-const NOTE='الواجهة الرئيسية اتنظمت: المشاهد والكاميرا في شريط واحد، وزرار ملء الشاشة، وأربع أدوات تحته|عدستك من جوه: زرار فكّ الطبقات تحت على اليمين';
+const VER=90;
+const NOTE='زرار عدستك من جوه بقى منوّر دهبي|اختار العدسة والعدسة المتغيرة بقوا قوايم بتتفتح وتتقفل، ومكتوب عليها اختيارك الحالي';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
