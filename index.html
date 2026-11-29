@@ -186,6 +186,30 @@ body.prem #g3dLoad{font-size:0}
 body.prem #g3dLoad::before{content:'';display:block;margin:0 auto;width:46px;height:46px;border-radius:50%;border:3px solid rgba(232,196,106,.2);border-top-color:#e8c46a;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 body.prem .qa button,body.prem .pills button,body.prem .pills .camb{position:relative;overflow:hidden}
+/* ---------- customer presentation (4 steps) ---------- */
+#tourB{margin:0 0 8px;background:linear-gradient(135deg,#2b6fff,#7b4dff)!important;color:#fff!important;border:0!important;border-radius:14px!important;font-size:15px!important;padding:11px!important;box-shadow:0 6px 18px rgba(80,90,255,.35)}
+#tour{position:fixed;inset:0;z-index:4000;background:radial-gradient(circle at 50% 30%,#1d2a5c,#0b1128 75%);color:#fff;direction:rtl;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;animation:pFade .35s ease both}
+#tour[hidden]{display:none}
+.tTop{display:flex;justify-content:space-between;align-items:center}
+#tStep{font-size:12px;color:#a4b0d6;font-weight:700}
+#tEnd{width:34px;height:34px;border-radius:50%;padding:0;background:#1e2a58;border:1px solid #3a4a8a;color:#fff}
+.tDots{display:flex;gap:6px;justify-content:center;margin:8px 0 14px}.tDots i{width:26px;height:4px;border-radius:3px;background:#2d3a72}.tDots i.on{background:#e8c46a}
+#tBody h2{font-size:24px;text-align:center;margin:6px 0 4px;color:#e8c46a}
+#tBody p.s{text-align:center;color:#c9d3f2;font-size:14px;margin:0 0 18px}
+.tPick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tPick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px;border-radius:18px;background:#16204a;border:1px solid #2d3a72;color:#fff;font-size:16px;font-weight:700}
+.tPick button i{font-style:normal;font-size:38px}.tPick button small{font-size:12px;color:#a4b0d6;font-weight:500}
+.tBrand{margin:0 0 14px}.tBrand h3{font-size:15px;margin:0 0 8px;color:#dce4fb}
+.tLens{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tLens button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;background:#16204a;border:1px solid #2d3a72;color:#fff;line-height:1.2}
+.tLens button b{font-size:14px}.tLens button .st{color:#ffd23f;font-size:11px;letter-spacing:1px}.tLens button small{font-size:10.5px;color:#a4b0d6}
+.tLens button.on{border-color:#e8c46a;background:rgba(232,196,106,.15)}
+#tBar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3900;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:rgba(13,20,48,.94);border:1px solid rgba(232,196,106,.6);box-shadow:0 8px 28px rgba(0,0,0,.5);direction:rtl}
+#tBar[hidden]{display:none}
+#tBarT{flex:1;font-size:12px;font-weight:700;color:#e8c46a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tBar button{padding:7px 12px!important;font-size:13px!important;border-radius:12px!important;white-space:nowrap}
+#tNext{background:#e8c46a!important;color:#231a04!important;border:0!important;font-weight:700}
+body.tourOn #g3d{padding-bottom:70px}
 #techMenu{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:3050;display:flex;gap:8px;padding:8px;border-radius:16px;background:rgba(13,20,48,.92);border:1px solid rgba(232,196,106,.55);direction:rtl}
 #techMenu button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 12px;border-radius:12px;background:#1e2a58;border:1px solid #3a4a8a;color:#fff;white-space:nowrap}
 #techMenu button b{color:#e8c46a;font-size:14px}#techMenu button small{font-size:11px;color:#c9d3f2}
@@ -346,6 +370,12 @@ body.fs.split .peek{display:none}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="alF" color-interpolation-filters="sRGB"><feColorMatrix id="alM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
 <div id="focusRing"></div>
+<div id="tour" hidden>
+  <div class="tTop"><span id="tStep"></span><button id="tEnd" aria-label="إنهاء العرض">✕</button></div>
+  <div class="tDots"><i></i><i></i><i></i><i></i></div>
+  <div id="tBody"></div>
+</div>
+<div id="tBar" hidden><span id="tBarT"></span><button id="tPrev">▶ رجوع</button><button id="tNext"></button></div>
 <div id="splash" hidden><div class="spIn"><img id="spLogo" alt=""><b>IHAB Vision Lab</b><i></i></div></div>
 <div id="g3d" hidden>
   <div class="g3dTop"><button id="g3dX" aria-label="رجوع">✕</button><b>🔬 عدستك من جوه</b><button id="g3dHome" aria-label="رجّع العدسة">⟲</button></div>
@@ -424,7 +454,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v122</div>
+  <div id="ver">v123</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -436,6 +466,7 @@ body.fs.split .peek{display:none}
   <button id="live" aria-pressed="false"><i>🎥</i>لايف</button>
 </div>
 <p class="sub" id="camMsg" hidden></p>
+<button class="big" id="tourB">🎬 ابدأ العرض للعميل</button>
 <button class="big cta" id="fsGo">⛶ عرض بملء الشاشة</button>
 <div class="qa" aria-label="أدوات العرض">
   <button id="g3dB"><i>🔬</i>عدستك من جوه</button>
@@ -512,7 +543,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 122 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 123 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1652,6 +1683,29 @@ $('tDots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(!b)r
 document.querySelectorAll('.sunB').forEach(b=>b.addEventListener('click',()=>{S.sun={auto:'sun',sun:'shade',shade:'auto'}[S.sun];tintPanel();tintRun()}));
 document.querySelectorAll('.spdB').forEach(b=>b.addEventListener('click',()=>{S.spd={1:5,5:20,20:1}[S.spd];tintPanel()}));
 $('fsTint').addEventListener('click',()=>{$('tPanel').classList.toggle('pop')});
+/* customer presentation: 1 your day · 2 your lens · 3 lens from the inside · 4 your card */
+const TOUR={on:false,step:0};
+const TSTEPS=['يومك','عدستك','عدستك من جوه','كارتك'];
+function tDots(){document.querySelectorAll('.tDots i').forEach((d,k)=>d.classList.toggle('on',k<=TOUR.step));$('tStep').textContent='الخطوة '+(TOUR.step+1)+' من 4 · '+TSTEPS[TOUR.step]}
+function tourGo(n){TOUR.step=n;const T=()=>LENSES[S.i];
+  $('sum').hidden=true;
+  if(n<=1){if(location.hash.endsWith('-3d'))history.back();$('tBar').hidden=true;$('tour').hidden=false;tDots();
+    if(n===0){$('tBody').innerHTML='<h2>يومك بيعدّي فين أكتر؟</h2><p class="s">اختار المكان اللي بتقضي فيه أغلب وقتك</p><div class="tPick">'+
+      [['office','💼','المكتب','شاشة وورق'],['car','🚗','السواقة','طريق وتابلوه'],['home','🏠','البيت','تلفزيون وموبايل'],['door','🚪','جوه وبرّه','شمس وضل']].map(([k,i,t,d])=>'<button data-k="'+k+'"><i>'+i+'</i>'+t+'<small>'+d+'</small></button>').join('')+'</div>';
+      $('tBody').querySelectorAll('button').forEach(b=>b.onclick=()=>{TOUR.scene=b.dataset.k;setScene(b.dataset.k,true);tourGo(1)})}
+    else{$('tBody').innerHTML='<h2>اختار عدستك</h2><p class="s">'+(isSV()?'👓 عدسات سنجل فيجن':'🔭 عدسات بروجرسيف')+'</p>'+BRANDS.map((B,bi)=>{const ls=LENSES.map((t,i)=>[t,i]).filter(([t])=>t.b===bi);if(!ls.length)return '';
+        return '<div class="tBrand"><h3>'+['🇰🇷','🇯🇵','🇩🇪'][bi]+' '+B.ar+' · '+B.from+'</h3><div class="tLens">'+ls.map(([t,i])=>'<button data-i="'+i+'" class="'+(i===S.i?'on':'')+'"><b>'+t.ar+'</b><span class="st">'+'★'.repeat(tierStars(t))+'</span><small>'+desOf(t).ar+'</small></button>').join('')+'</div></div>'}).join('');
+      $('tBody').querySelectorAll('.tLens button').forEach(b=>b.onclick=()=>{S.i=+b.dataset.i;S.cmp=-1;S.cmpOn=false;render();tourGo(2)})}
+    return}
+  $('tour').hidden=true;$('tBar').hidden=false;
+  if(n===2){if(!location.hash.endsWith('-3d'))goHash(MODE+'-3d');$('tBarT').textContent='3 من 4 · '+full(T());$('tNext').textContent='كارتك ◀';$('tPrev').hidden=false}
+  else{if(location.hash.endsWith('-3d'))history.back();setTimeout(()=>$('sumB').click(),250);$('tBarT').textContent='4 من 4 · كارت عدستك';$('tNext').textContent='✓ إنهاء';$('tPrev').hidden=false}}
+function tourStart(){TOUR.on=true;document.body.classList.add('tourOn');tourGo(0)}
+function tourEnd(){TOUR.on=false;document.body.classList.remove('tourOn');$('tour').hidden=true;$('tBar').hidden=true;$('sum').hidden=true;if(location.hash.endsWith('-3d'))history.back()}
+$('tourB').addEventListener('click',tourStart);
+$('tEnd').addEventListener('click',tourEnd);
+$('tNext').addEventListener('click',()=>{if(TOUR.step>=3)tourEnd();else tourGo(TOUR.step+1)});
+$('tPrev').addEventListener('click',()=>tourGo(Math.max(0,TOUR.step-1)));
 /* premium mode (experimental) */
 var PREM=false;try{PREM=localStorage.getItem('premium')==='1'}catch(_){}
 function premUi(){document.body.classList.toggle('prem',PREM);$('premB').setAttribute('aria-pressed',PREM)}
@@ -1765,8 +1819,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=122;
-const NOTE='بروجرسيف الكوري والياباني: كل الفئات فيها حماية من الضوء الأزرق، بدرجات مختلفة';
+const VER=123;
+const NOTE='جديد: زرار 🎬 ابدأ العرض للعميل، بيمشّي العميل في 4 خطوات: يومك، عدستك، عدستك من جوه، كارتك';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
