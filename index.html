@@ -423,7 +423,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v105</div>
+  <div id="ver">v106</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -511,7 +511,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 105 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 106 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1719,12 +1719,17 @@ function setMode(m){
 let G3D=null;
 /* screens drawn in each ready-made scene (scene units), so blue light can come from them */
 const SCREENS={office:[[55.5,34.5,49,26.3],[121.9,66.6,11.2,20.8]],car:[[63,58,34,15],[115,61,13,21]],home:[[54,10,52,27.5],[119,69.6,10,18.8]],door:[]};
+/* screens in the real scene photos (fractions of the photo) */
+const PHOTO_SCREENS={office:[[.29,.19,.37,.41],[.77,.68,.2,.29]],car:[[.63,.64,.2,.22],[.89,.56,.085,.27]],home:[[.385,.01,.32,.37],[.156,.61,.16,.37]],door:[]};
 const L3API={get lenses(){return LENSES},sv:()=>isSV(),
   /* depth of the scene (0 far … 1 near) at a point of the picture, and the progressive zone geometry */
   depthAt:(u,v)=>{const i=Math.min(GX-1,Math.max(0,Math.floor(u*GX))),j=Math.min(GY-1,Math.max(0,Math.floor(v*GY)));return Q[j*GX+i]||0},
   halfW:(T,y)=>halfW(T,y),need:y=>ss(-y/L),
   scene:()=>SRC==='live'?'live':S.scene,setScene:k=>{if(k==='live'){if(SRC!=='live')$('live').click()}else setScene(k,true)},
-  screens:()=>SRC==='scene'?(SCREENS[S.scene]||[]).map(([x,y,w,h])=>{const D=DX();return [(x+D)/SW,y/90,w/SW,h/90]}):null,idx:()=>S.i,nameHTML:T=>nameHTML(T),desName:T=>'تصميم '+desOf(T).ar,
+  screens:()=>{if(SRC==='scene')return (SCREENS[S.scene]||[]).map(([x,y,w,h])=>{const D=DX();return [(x+D)/SW,y/90,w/SW,h/90]});
+    if(photoScene&&lastImg){const W=sharp.width,H=sharp.height,iw=lastImg.naturalWidth,ih=lastImg.naturalHeight,k=Math.max(W/iw,H/ih),x0=(W-iw*k)/2,y0=(H-ih*k)/2;
+      return (PHOTO_SCREENS[photoScene]||[]).map(([u,v,w,h])=>[(x0+u*iw*k)/W,(y0+v*ih*k)/H,w*iw*k/W,h*ih*k/H])}
+    return null},idx:()=>S.i,nameHTML:T=>nameHTML(T),desName:T=>'تصميم '+desOf(T).ar,
   src:()=>SRC==='live'&&vid&&vid.readyState>=2?vid:sharp};
 function l3ScnUi(){const k=L3API.scene();document.querySelectorAll('#l3Scn button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
 async function g3dSync(on){window.__g3dOpen=on;$('g3d').hidden=!on;document.body.classList.toggle('g3dOn',on);
@@ -1752,8 +1757,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=105;
-const NOTE='عدستك من جوه: عنوان الصورة بقى فوقها، وعدد المسحات أصغر وأخف';
+const VER=106;
+const NOTE='عدستك من جوه: من غير فلتر الأزرق، الضوء الأزرق بقى طالع من الشاشات والموبايل في الصور الحقيقية';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
