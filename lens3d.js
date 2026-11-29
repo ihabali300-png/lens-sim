@@ -118,8 +118,8 @@ export function resetView() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const d = baseD = Math.max(0.05 / 2 / t, 0.075 / 2 / (t * camera.aspect)) * 0.78;
   const dir = viewDir(explode).normalize();
-  controls.target.set(0, 0, 0.004 + explode * 0.02); camera.position.copy(dir.multiplyScalar(d * (1 + explode * 0.18))).add(controls.target);
-  controls.minDistance = d * 0.35; controls.maxDistance = d * 2.2; controls.update();
+  controls.target.set(0, 0, 0.004 + explode * 0.013); camera.position.copy(dir.multiplyScalar(d * (1 + explode * 0.18))).add(controls.target);
+  controls.minDistance = d * 0.35; controls.maxDistance = d * 8; controls.update();
 }
 
 /* curved thin sheet following the lens front surface */
@@ -283,7 +283,7 @@ function wireSplit() {
 export function toggleExplode() { userMoved = false; explodeTo = explodeTo ? 0 : 1; $('l3Exp').textContent = explodeTo ? '🧩 ركّب الطبقات' : '🧩 فكّ الطبقات'; }
 
 /* straight-on view when assembled; turned about 55° to the side when the layers come apart */
-function viewDir(e) { const a = e * 84 * Math.PI / 180; return new THREE.Vector3(-Math.sin(a), 0.06 + e * 0.1, Math.cos(a)).normalize(); }
+function viewDir(e) { const a = e * 90 * Math.PI / 180; return new THREE.Vector3(-Math.sin(a), 0.06 * (1 - e) + e * 0.03, Math.cos(a)).normalize(); }
 /* ---------- animation ---------- */
 const P = new THREE.Vector3();
 function frame(now) {
@@ -291,8 +291,10 @@ function frame(now) {
   requestAnimationFrame(frame);
   const pe = explode; explode += (explodeTo - explode) * 0.12;
   if (Math.abs(explode - pe) > 1e-4 && !userMoved) {
-    const d = baseD * (1 + explode * 0.18), dir = viewDir(explode).normalize();
-    controls.target.set(0, 0, 0.004 + explode * 0.02);
+    /* side view with a long lens: every layer is seen edge-on, like a true profile */
+    const fov = 32 - 22 * explode; camera.fov = fov; camera.updateProjectionMatrix();
+    const d = baseD * (1 + explode * 0.06) * Math.tan(16 * Math.PI / 180) / Math.tan(fov / 2 * Math.PI / 180), dir = viewDir(explode).normalize();
+    controls.target.set(0, 0, 0.004 + explode * 0.013);
     camera.position.copy(dir.multiplyScalar(d)).add(controls.target);
   }
   const t = T(), lab = $('l3Labels'), r = renderer.domElement.getBoundingClientRect(), wr = $('g3dView').getBoundingClientRect();
