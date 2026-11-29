@@ -118,7 +118,7 @@ export function resetView() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const d = baseD = Math.max(0.05 / 2 / t, 0.075 / 2 / (t * camera.aspect)) * 0.78;
   const dir = viewDir(explode).normalize();
-  controls.target.set(0, 0, 0.004 + explode * 0.016); camera.position.copy(dir.multiplyScalar(d * (1 + explode * 0.25))).add(controls.target);
+  controls.target.set(0, 0, 0.004 + explode * 0.03); camera.position.copy(dir.multiplyScalar(d * (1 + explode * 0.55))).add(controls.target);
   controls.minDistance = d * 0.35; controls.maxDistance = d * 2.2; controls.update();
 }
 
@@ -280,10 +280,10 @@ function wireSplit() {
   c.addEventListener('pointermove', e => { if (down) dragSplit(e); });
   c.addEventListener('pointerup', () => { down = false; });
 }
-export function toggleExplode() { explodeTo = explodeTo ? 0 : 1; $('l3Exp').textContent = explodeTo ? '🧩 ركّب الطبقات' : '🧩 فكّ الطبقات'; }
+export function toggleExplode() { userMoved = false; explodeTo = explodeTo ? 0 : 1; $('l3Exp').textContent = explodeTo ? '🧩 ركّب الطبقات' : '🧩 فكّ الطبقات'; }
 
 /* straight-on view when assembled; turned about 55° to the side when the layers come apart */
-function viewDir(e) { const a = e * 76 * Math.PI / 180; return new THREE.Vector3(-Math.sin(a), 0.06 + e * 0.14, Math.cos(a)).normalize(); }
+function viewDir(e) { const a = e * 84 * Math.PI / 180; return new THREE.Vector3(-Math.sin(a), 0.06 + e * 0.1, Math.cos(a)).normalize(); }
 /* ---------- animation ---------- */
 const P = new THREE.Vector3();
 function frame(now) {
@@ -291,8 +291,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const pe = explode; explode += (explodeTo - explode) * 0.12;
   if (Math.abs(explode - pe) > 1e-4 && !userMoved) {
-    const d = baseD * (1 + explode * 0.25), dir = viewDir(explode).normalize();
-    controls.target.set(0, 0, 0.004 + explode * 0.016);
+    const d = baseD * (1 + explode * 0.55), dir = viewDir(explode).normalize();
+    controls.target.set(0, 0, 0.004 + explode * 0.03);
     camera.position.copy(dir.multiplyScalar(d)).add(controls.target);
   }
   const t = T(), lab = $('l3Labels'), r = renderer.domElement.getBoundingClientRect(), wr = $('g3dView').getBoundingClientRect();
