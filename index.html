@@ -110,7 +110,9 @@ body.fs #hint{bottom:auto;top:10px}
 #l3Chips button b{font-size:12.5px;white-space:nowrap}#l3Chips button small{font-size:10px;color:#e8c46a;letter-spacing:1px}
 #l3Chips button.on{color:#fff;border-color:#2ecc71;background:#173d3a}
 #l3Chips button.no{opacity:.55;border-style:dashed}#l3Chips button.no small{color:#8d98bf;letter-spacing:0}
-.l3PrevBox{position:relative;border-radius:14px;overflow:hidden;border:2px solid #2d3a72;height:150px;flex:0 0 auto}
+.l3PrevBox{position:relative;border-radius:14px;overflow:hidden;border:2px solid #2d3a72;height:170px;flex:0 0 auto}
+#l3Warn{position:absolute;bottom:6px;right:6px;left:6px;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start;direction:rtl}
+#l3Warn span{font-size:10.5px;font-weight:700;color:#fff;background:rgba(200,40,40,.85);padding:2px 7px;border-radius:8px}
 #l3Prev{display:block;width:100%;height:100%}
 .l3PrevT{position:absolute;top:6px;right:8px;font-size:11px;font-weight:700;background:rgba(13,20,48,.75);padding:2px 8px;border-radius:8px}
 #l3Cap{margin:6px 2px 8px;text-align:center;font-size:13px;color:#dce4fb;min-height:2.6em}
@@ -260,7 +262,7 @@ body.fs.split .peek{display:none}
   <div id="g3dView"><div id="l3Labels"></div><div id="g3dLoad" hidden>⏳ بيتحمّل <span id="g3dPct">0%</span></div><div id="g3dErr" hidden>⚠️ الموديل ماتحمّلش، اتأكد من النت وجرّب تاني</div><button id="l3Exp">🧩 فكّ الطبقات</button><div id="g3dTip">☝️ لف بصباع · 🤏 كبّر بصباعين</div></div>
   <div class="g3dKey"><span><i style="background:#8cc8ff"></i>رؤية واضحة</span><span><i style="background:#ffd21a"></i>تشويش خفيف</span><span><i style="background:#f01a1a"></i>تشويش عالي</span></div>
   <div id="l3Chips"></div>
-  <div class="l3PrevBox"><canvas id="l3Prev"></canvas><span class="l3PrevT">👁️ اللي هتشوفه من العدسة</span></div>
+  <div class="l3PrevBox"><canvas id="l3Prev"></canvas><span class="l3PrevT">👁️ اللي هتشوفه من العدسة</span><div id="l3Warn"></div></div>
   <p id="l3Cap"></p>
   <div class="g3dStats"><div><small>مساحة الوضوح</small><b id="g3dC">–</b></div><div><small>طبقات الحماية</small><b id="g3dL">–</b></div><div><small>الضمان</small><b id="g3dA">–</b></div></div>
   <p class="g3dNote">رسم توضيحي للتصميم والطبقات، والتأثيرات بتقرّب الصورة للعميل</p>
@@ -328,7 +330,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v82</div>
+  <div id="ver">v83</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <button class="big" id="fsGo">عرض بملء الشاشة</button>
@@ -408,7 +410,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 82 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 83 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1598,8 +1600,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=82;
-const NOTE='عدستك من جوه 3D بقت في السنجل فيجن كمان|تصميم كل عدسة سنجل وطبقاتها، وتأثير شيل أي طبقة على رؤيتك';
+const VER=83;
+const NOTE='عدستك من جوه: منطقة الوضوح في الصورة أوسع والأطراف بتشوّش بالتدريج|التراب والبصمات والضباب بقوا أخف والصورة فاضلة واضحة|الضوء الأزرق والـ UV بقوا باينين، ومعاهم تنبيه أحمر بالمشكلة';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
