@@ -118,7 +118,7 @@ export function resetView() {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const d = baseD = Math.max(0.05 / 2 / t, 0.075 / 2 / (t * camera.aspect)) * 0.78;
   const dir = viewDir(explode).normalize();
-  controls.target.set(0, 0, 0.004 + explode * 0.022); camera.position.copy(dir.multiplyScalar(d * (1 + explode * 0.42))).add(controls.target);
+  controls.target.set(0, 0, 0.004 + explode * 0.016); camera.position.copy(dir.multiplyScalar(d * (1 + explode * 0.25))).add(controls.target);
   controls.minDistance = d * 0.35; controls.maxDistance = d * 2.2; controls.update();
 }
 
@@ -198,6 +198,26 @@ function loadDesign(di, done) {
     () => { $('g3dLoad').hidden = true; $('g3dErr').hidden = false; });
 }
 
+/* lens body: glass edge and back face, so the lens has real thickness next to the thin coatings */
+const TH = 0.006; let BODY = {};
+function body(front) {
+  const k = Math.round(front * 1e5); if (BODY[k]) return BODY[k];
+  const g = new THREE.Group(), N = 160, pos = [], idx = [];
+  for (let i = 0; i <= N; i++) {
+    const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    const x = Math.sign(c) * Math.pow(Math.abs(c), 2 / 4) * W / 2 * 0.995, y = Math.sign(s) * Math.pow(Math.abs(s), 2 / 3.2) * H / 2 * 0.995;
+    const zf = front + sag(x, y) - sag(0, 0) - 0.0004;
+    pos.push(x, y, zf, x, y, zf - TH);
+    if (i < N) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+  }
+  const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); eg.setIndex(idx); eg.computeVertexNormals();
+  const edge = new THREE.Mesh(eg, new THREE.MeshStandardMaterial({ color: 0xbfe0ff, emissive: 0x3a6fa8, emissiveIntensity: 0.5, transparent: true, opacity: 0.85, side: THREE.DoubleSide, roughness: 0.15, metalness: 0.2, depthWrite: false }));
+  const back = new THREE.Mesh(SHEET || (SHEET = sheetGeo()), new THREE.MeshStandardMaterial({ color: 0x9cc8ff, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
+  back.position.z = front - sag(0, 0) - 0.0004 - TH;
+  const rim2 = new THREE.Line(RIM || (RIM = rimGeo()), new THREE.LineBasicMaterial({ color: 0xd6ecff, transparent: true, opacity: 0.8 }));
+  rim2.position.z = back.position.z;
+  g.add(edge, back, rim2); return (BODY[k] = g);
+}
 /* ---------- state / UI ---------- */
 function T() { return API.lenses[idx]; }
 function shownDesign() { return st.design ? designOf(T()) : 0; }
@@ -205,8 +225,8 @@ function clearPct(di) { return API.sv() ? svModel(di).userData.C : DESIGNS[di].C
 function refreshLens() {
   $('g3dErr').hidden = true;
   const di = shownDesign();
-  if (API.sv()) { $('g3dLoad').hidden = true; lensHolder.clear(); const g = svModel(di); lensHolder.add(g); lensFront = g.userData.front; return; }
-  loadDesign(di, g => { if (shownDesign() !== di) return; lensHolder.clear(); lensHolder.add(g); lensFront = g.userData.front || 0.003; });
+  if (API.sv()) { $('g3dLoad').hidden = true; lensHolder.clear(); const g = svModel(di); lensHolder.add(g, body(g.userData.front)); lensFront = g.userData.front; return; }
+  loadDesign(di, g => { if (shownDesign() !== di) return; lensHolder.clear(); lensHolder.add(g, body(g.userData.front || 0.003)); lensFront = g.userData.front || 0.003; });
 }
 function chips() {
   const t = T(), html = ['<button data-k="design" class="' + (st.design ? 'on' : '') + '"><b>' + API.desName(t).replace('تصميم ', '') + '</b><small>🎯 ' + '★'.repeat(Math.min(5, designOf(t) + (API.sv() ? 2 : 1))) + '</small></button>'];
@@ -263,7 +283,7 @@ function wireSplit() {
 export function toggleExplode() { explodeTo = explodeTo ? 0 : 1; $('l3Exp').textContent = explodeTo ? '🧩 ركّب الطبقات' : '🧩 فكّ الطبقات'; }
 
 /* straight-on view when assembled; turned about 55° to the side when the layers come apart */
-function viewDir(e) { const a = e * 62 * Math.PI / 180; return new THREE.Vector3(-Math.sin(a), 0.06 + e * 0.14, Math.cos(a)).normalize(); }
+function viewDir(e) { const a = e * 76 * Math.PI / 180; return new THREE.Vector3(-Math.sin(a), 0.06 + e * 0.14, Math.cos(a)).normalize(); }
 /* ---------- animation ---------- */
 const P = new THREE.Vector3();
 function frame(now) {
@@ -271,8 +291,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const pe = explode; explode += (explodeTo - explode) * 0.12;
   if (Math.abs(explode - pe) > 1e-4 && !userMoved) {
-    const d = baseD * (1 + explode * 0.42), dir = viewDir(explode).normalize();
-    controls.target.set(0, 0, 0.004 + explode * 0.022);
+    const d = baseD * (1 + explode * 0.25), dir = viewDir(explode).normalize();
+    controls.target.set(0, 0, 0.004 + explode * 0.016);
     camera.position.copy(dir.multiplyScalar(d)).add(controls.target);
   }
   const t = T(), lab = $('l3Labels'), r = renderer.domElement.getBoundingClientRect(), wr = $('g3dView').getBoundingClientRect();
