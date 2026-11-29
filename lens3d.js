@@ -299,7 +299,7 @@ function frame(now) {
   let html = '';
   meshes.forEach((g, i) => {
     const L = LAYERS[i], lv = levelOf(t, L), has = lv >= 2, on = has && st[L.k];
-    const zt = lensFront + 0.0005 + i * (0.0004 + explode * 0.0095) + explode * 0.006 + (has && !on ? 0.035 : 0);
+    const zt = lensFront + 0.00012 + i * (0.00007 + explode * 0.0096) + explode * 0.006 + (has && !on ? 0.035 : 0);
     const at = has ? (on ? 1 : 0) : 0;
     g.userData.z += (zt - g.userData.z) * 0.14; g.userData.a += (at - g.userData.a) * 0.14;
     g.position.z = g.userData.z;
@@ -307,7 +307,7 @@ function frame(now) {
     g.userData.m.material.opacity = (0.035 + explode * (0.12 + 0.14 * lv / 5)) * a;
     g.userData.m.material.emissiveIntensity = 0.1 + explode * 0.3;
     g.userData.m.visible = a > 0.02; g.userData.rim.visible = a > 0.02;
-    g.userData.rim.material.opacity = a;
+    g.userData.rim.material.opacity = a * (0.35 + 0.65 * explode);
     g.userData.ghost.visible = !has && explode > 0.3;
     if (explode > 0.3 && (a > 0.5 || !has)) {
       const up = i % 2 === 0, yy = up ? H / 2 : -H / 2;
