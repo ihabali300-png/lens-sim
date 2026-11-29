@@ -72,7 +72,7 @@ const W = 0.054, H = 0.036, R = 0.13;                 // lens size and front cur
 const inside = (x, y) => Math.pow(Math.abs(x) / (W / 2), 4) + Math.pow(Math.abs(y) / (H / 2), 3.2) <= 1;
 const sag = (x, y) => -(x * x + y * y) / (2 * R);
 
-let baseD = 0.1, userMoved = false, API, renderer, scene, camera, controls, lensHolder, layerGroup, running = false, fitted = false;
+let viewDirty = true, baseD = 0.1, userMoved = false, API, renderer, scene, camera, controls, lensHolder, layerGroup, running = false, fitted = false;
 let lensFront = 0.003, explode = 0, explodeTo = 0, idx = 0, st = null, meshes = [], prevT = 0;
 const cache = {}, loader = new GLTFLoader();
 
@@ -199,7 +199,7 @@ function loadDesign(di, done) {
 }
 
 /* lens body: glass edge and back face, so the lens has real thickness next to the thin coatings */
-const TH = 0.0022; let BODY = {};
+const TH = 0.0022, FRONT = 0.003; let BODY = {};
 function body(front) {
   const k = Math.round(front * 1e5); if (BODY[k]) return BODY[k];
   const g = new THREE.Group(), N = 160, pos = [], idx = [];
@@ -225,8 +225,8 @@ function clearPct(di) { return API.sv() ? svModel(di).userData.C : DESIGNS[di].C
 function refreshLens() {
   $('g3dErr').hidden = true;
   const di = shownDesign();
-  if (API.sv()) { $('g3dLoad').hidden = true; lensHolder.clear(); const g = svModel(di); lensHolder.add(g, body(g.userData.front)); lensFront = g.userData.front; return; }
-  loadDesign(di, g => { if (shownDesign() !== di) return; lensHolder.clear(); lensHolder.add(g, body(g.userData.front || 0.003)); lensFront = g.userData.front || 0.003; });
+  if (API.sv()) { $('g3dLoad').hidden = true; lensHolder.clear(); const g = svModel(di); g.position.z = FRONT - g.userData.front; lensHolder.add(g, body(FRONT)); lensFront = FRONT; return; }
+  loadDesign(di, g => { if (shownDesign() !== di) return; lensHolder.clear(); g.position.z = FRONT - (g.userData.front || 0.003); lensHolder.add(g, body(FRONT)); lensFront = FRONT; });
 }
 function chips() {
   const t = T(), html = ['<button data-k="design" class="' + (st.design ? 'on' : '') + '"><b>' + API.desName(t).replace('تصميم ', '') + '</b><small>🎯 ' + '★'.repeat(Math.min(5, designOf(t) + (API.sv() ? 2 : 1))) + '</small></button>'];
@@ -261,6 +261,7 @@ function caption(k) {
 }
 function toggle(k) { st[k] = !st[k]; if (CYC[k]) dayT0 = performance.now(); chips(); caption(k); if (k === 'design') { refreshLens(); stats(); } }
 function setLens(i) {
+  userMoved = false; viewDirty = true;
   dayT0 = performance.now();
   idx = (i + API.lenses.length) % API.lenses.length;
   st = { design: true }; LAYERS.forEach(L => st[L.k] = true);
@@ -290,11 +291,11 @@ function frame(now) {
   if (!running) return;
   requestAnimationFrame(frame);
   const pe = explode; explode += (explodeTo - explode) * 0.12;
-  if (Math.abs(explode - pe) > 1e-4 && !userMoved) {
+  if ((Math.abs(explode - pe) > 1e-4 || viewDirty) && !userMoved) { viewDirty = false;
     /* side view with a long lens: every layer is seen edge-on, like a true profile */
     const fov = 32 - 22 * explode; camera.fov = fov; camera.updateProjectionMatrix();
     /* fit the whole exploded stack (lens + 7 coatings) inside the view, whatever the screen shape */
-    const tf = Math.tan(fov / 2 * Math.PI / 180), z0 = -0.012, z1 = lensFront + 0.0062 + 6 * 0.0096 + 0.004;
+    const tf = Math.tan(fov / 2 * Math.PI / 180), z0 = -0.012, z1 = FRONT + 0.0062 + 6 * 0.0096 + 0.004;
     const dSide = Math.max(0.021 / tf, (z1 - z0) / 2 / (tf * camera.aspect)) * 1.12;
     const d = baseD * (1 - explode) * Math.tan(16 * Math.PI / 180) / tf + dSide * explode, dir = viewDir(explode).normalize();
     controls.target.set(0, 0, 0.004 * (1 - explode) + explode * ((z0 + z1) / 2));
