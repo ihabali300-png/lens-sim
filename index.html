@@ -148,6 +148,39 @@ body.g3dOn #inkbar,body.g3dOn #updB{display:none!important}
 .g3dStats div{background:#16204a;border:1px solid #2d3a72;border-radius:12px;padding:3px 6px;text-align:center}
 .g3dStats small{display:block;font-size:10.5px;color:#a4b0d6}.g3dStats b{font-size:15px;color:#fff}
 .g3dNote{margin:4px 0 0;text-align:center;font-size:10.5px;color:#8d98bf}
+/* ---------- premium mode (experimental): motion, feedback and finish ---------- */
+#premB{padding:4px 10px!important;font-size:12px!important;border-radius:20px!important;background:linear-gradient(135deg,#7b4dff,#b06cff)!important;color:#fff!important;border:0!important;box-shadow:0 2px 10px rgba(140,90,255,.45)}
+#premB small{font-size:9px;opacity:.85}
+#premB[aria-pressed=false]{background:transparent!important;color:#b9a3ff!important;border:1px dashed #7b4dff!important;box-shadow:none}
+#splash{position:fixed;inset:0;z-index:5000;background:radial-gradient(circle at 50% 42%,#1d2a5c,#0b1128 70%);display:flex;align-items:center;justify-content:center;animation:spOut .45s ease 1.25s forwards}
+#splash[hidden]{display:none}
+.spIn{display:flex;flex-direction:column;align-items:center;gap:12px}
+#spLogo{width:118px;height:118px;border-radius:28px;box-shadow:0 10px 40px rgba(232,196,106,.35);animation:spPop .7s cubic-bezier(.2,1.4,.4,1) both}
+.spIn b{font-size:18px;letter-spacing:1.5px;color:#e8c46a;animation:spUp .6s ease .25s both}
+.spIn i{width:120px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#e8c46a,transparent);background-size:200% 100%;animation:spBar 1s linear infinite,spUp .6s ease .35s both}
+@keyframes spPop{from{transform:scale(.4) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes spUp{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes spBar{to{background-position:-200% 0}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
+body.prem button,body.prem .camb{transition:transform .12s ease,box-shadow .2s ease,background-color .2s ease}
+body.prem button:active,body.prem .camb:active{transform:scale(.95)}
+body.prem .card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,0) 40%),var(--panel);border-color:rgba(232,196,106,.18);box-shadow:0 8px 28px rgba(0,0,0,.28)}
+body.prem main>*{animation:pRise .5s ease both}
+body.prem main>*:nth-child(2){animation-delay:.05s}body.prem main>*:nth-child(3){animation-delay:.1s}body.prem main>*:nth-child(4){animation-delay:.15s}
+body.prem main>*:nth-child(5){animation-delay:.2s}body.prem main>*:nth-child(6){animation-delay:.25s}body.prem main>*:nth-child(n+7){animation-delay:.3s}
+@keyframes pRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+body.prem #g3d:not([hidden]){animation:pSheet .38s cubic-bezier(.2,.9,.3,1) both}
+@keyframes pSheet{from{opacity:0;transform:translateY(28px) scale(.98)}to{opacity:1;transform:none}}
+body.prem.fs #wrap{animation:pFade .35s ease both}
+@keyframes pFade{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+body.prem #fsbar{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.prem #fsbar button,body.prem #fsbar #fsDes{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);transform:scale(0);animation:rip .5s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+body.prem #g3dLoad{font-size:0}
+body.prem #g3dLoad::before{content:'';display:block;margin:0 auto;width:46px;height:46px;border-radius:50%;border:3px solid rgba(232,196,106,.2);border-top-color:#e8c46a;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.prem .qa button,body.prem .pills button,body.prem .pills .camb{position:relative;overflow:hidden}
 #techMenu{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:3050;display:flex;gap:8px;padding:8px;border-radius:16px;background:rgba(13,20,48,.92);border:1px solid rgba(232,196,106,.55);direction:rtl}
 #techMenu button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 12px;border-radius:12px;background:#1e2a58;border:1px solid #3a4a8a;color:#fff;white-space:nowrap}
 #techMenu button b{color:#e8c46a;font-size:14px}#techMenu button small{font-size:11px;color:#c9d3f2}
@@ -249,7 +282,10 @@ body.fs #ver{display:none}
 .appbar{padding-top:2px}
 .abRow{display:flex;align-items:center;gap:6px;margin-left:50px}
 .abSp{flex:1}
-.abName{font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--mute)}
+.abName{font-size:10px;font-weight:700;letter-spacing:.4px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.abRow>*:not(.abName):not(.abSp){white-space:nowrap;flex-shrink:0}
+.abRow .mtag{font-size:12px;padding:3px 10px}
+@media (max-width:430px){.abName{display:none}}
 .appbar h1{font-size:21px;margin-top:8px}
 .appbar .sub{font-size:12.5px;margin:2px 0 8px}
 #homeB{padding:4px 10px!important;font-size:12px!important;border-radius:20px!important}
@@ -305,6 +341,7 @@ body.fs.split .peek{display:none}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="alF" color-interpolation-filters="sRGB"><feColorMatrix id="alM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
 <div id="focusRing"></div>
+<div id="splash" hidden><div class="spIn"><img id="spLogo" alt=""><b>IHAB Vision Lab</b><i></i></div></div>
 <div id="g3d" hidden>
   <div class="g3dTop"><button id="g3dX" aria-label="رجوع">✕</button><b>🔬 عدستك من جوه</b><button id="g3dHome" aria-label="رجّع العدسة">⟲</button></div>
   <div class="l3Pick"><button id="l3Prv" aria-label="العدسة اللي قبلها">▶</button><span id="l3Flag"></span><div id="l3Name"></div><button id="l3Nxt" aria-label="العدسة اللي بعدها">◀</button></div>
@@ -334,7 +371,7 @@ body.fs.split .peek{display:none}
 </div>
 <main>
 <header class="appbar">
-  <div class="abRow"><span id="modeTag" class="mtag"></span><button id="homeB" aria-label="تغيير نوع العدسة">🔁 تغيير</button><span class="abSp"></span><span class="abName">IHAB Vision Lab</span></div>
+  <div class="abRow"><span id="modeTag" class="mtag"></span><button id="homeB" aria-label="تغيير نوع العدسة">🔁 تغيير</button><button id="premB" aria-pressed="false">✨ بريميوم <small>تجريبي</small></button><span class="abSp"></span><span class="abName">IHAB Vision Lab</span></div>
   <h1>جرّب عدستك قبل ما تلبسها</h1>
   <p class="sub">حرّك العدسة على المنظر، وشوف مجال الرؤية مع كل عدسة.</p>
 </header>
@@ -380,7 +417,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v96</div>
+  <div id="ver">v97</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -468,7 +505,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 96 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 97 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1591,6 +1628,16 @@ $('tDots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(!b)r
 document.querySelectorAll('.sunB').forEach(b=>b.addEventListener('click',()=>{S.sun={auto:'sun',sun:'shade',shade:'auto'}[S.sun];tintPanel();tintRun()}));
 document.querySelectorAll('.spdB').forEach(b=>b.addEventListener('click',()=>{S.spd={1:5,5:20,20:1}[S.spd];tintPanel()}));
 $('fsTint').addEventListener('click',()=>{$('tPanel').classList.toggle('pop')});
+/* premium mode (experimental) */
+let PREM=false;try{PREM=localStorage.getItem('premium')==='1'}catch(_){}
+function premUi(){document.body.classList.toggle('prem',PREM);$('premB').setAttribute('aria-pressed',PREM)}
+$('premB').addEventListener('click',()=>{PREM=!PREM;try{localStorage.setItem('premium',PREM?'1':'0')}catch(_){}premUi();if(PREM)showSplash()});
+function showSplash(){const s=$('splash');$('spLogo').src=$('logo').src;s.hidden=false;s.style.animation='none';void s.offsetWidth;s.style.animation='';setTimeout(()=>{s.hidden=true},1800)}
+document.addEventListener('pointerdown',e=>{if(!PREM)return;const b=e.target.closest('button,.camb');if(!b)return;
+  try{navigator.vibrate&&navigator.vibrate(7)}catch(_){}
+  if(getComputedStyle(b).position==='static')return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),sp=document.createElement('span');
+  sp.className='rip';sp.style.width=sp.style.height=d+'px';sp.style.left=(e.clientX-r.left-d/2)+'px';sp.style.top=(e.clientY-r.top-d/2)+'px';b.appendChild(sp);setTimeout(()=>sp.remove(),520)},{passive:true});
+premUi();if(PREM)showSplash();
 function frameUi(){document.querySelectorAll('#frShape button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===FR.shape));
   document.querySelectorAll('#frSize button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===FR.size))}
 function setFrame(k,v){FR[k]=v;NP=FRAMES[FR.shape].np;try{localStorage.setItem('frameTest',JSON.stringify(FR))}catch(_){}frameUi();render()}
@@ -1681,8 +1728,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=96;
-const NOTE='التطبيق بقى بيشتغل من غير نت، ومعاه عدستك من جوه 3D|افتحه مرة وانت على النت عشان يتحفظ على الموبايل';
+const VER=97;
+const NOTE='جديد: زرار ✨ بريميوم تجريبي فوق، شاشة بداية باللوجو، وحركة ناعمة، واهتزاز خفيف، وشكل أشيك|تقدر تقفله وترجع للشكل العادي في أي وقت';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
