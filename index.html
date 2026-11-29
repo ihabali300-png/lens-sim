@@ -120,6 +120,15 @@ body.fs #hint{bottom:auto;top:10px}
 #l3Warn span{font-size:10.5px;font-weight:700;color:#fff;background:rgba(200,40,40,.85);padding:2px 7px;border-radius:8px}
 #l3Prev{display:block;width:100%;height:100%}
 .l3PrevT{position:absolute;top:6px;right:8px;font-size:11px;font-weight:700;background:rgba(13,20,48,.75);padding:2px 8px;border-radius:8px}
+#l3Split{position:absolute;top:6px;left:8px;z-index:2;font-size:11px;font-weight:700;padding:3px 9px;border-radius:9px;border:1px solid #e8c46a;background:rgba(13,20,48,.8);color:#e8c46a}
+#l3Split.on{background:#e8c46a;color:#231a04}
+#l3Sides{position:absolute;top:34px;left:6px;right:6px;display:flex;justify-content:space-between;pointer-events:none;direction:ltr}
+#l3Sides[hidden]{display:none}
+#l3Sides span{font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px}
+#l3Sides .a{background:#2ecc71;color:#06210f}#l3Sides .b{background:rgba(200,40,40,.9);color:#fff}
+#l3Prev{touch-action:pan-y}
+#l3Price{margin:-2px 0 6px;text-align:center;font-size:12px;color:#dce4fb}#l3Price b{color:#2ecc71}
+#l3Price[hidden]{display:none}
 #l3Cap{margin:4px 2px 6px;text-align:center;font-size:12px;color:#dce4fb;min-height:2.5em;line-height:1.25}
 #g3dGens{display:flex;justify-content:center;gap:5px;margin:10px auto 6px;flex-wrap:nowrap;max-width:460px;width:100%}
 #g3dGens button{flex:1 1 0;min-width:0;padding:5px 3px;border-radius:12px;border:1px solid #3a4a8a;background:#1e2a58;color:#fff;display:flex;flex-direction:column;align-items:center;line-height:1.15}
@@ -264,9 +273,10 @@ body.fs.split .peek{display:none}
 <div id="g3d" hidden>
   <div class="g3dTop"><button id="g3dX" aria-label="رجوع">✕</button><b>🔬 عدستك من جوه</b><button id="g3dHome" aria-label="رجّع العدسة">⟲</button></div>
   <div class="l3Pick"><button id="l3Prv" aria-label="العدسة اللي قبلها">▶</button><span id="l3Flag"></span><div id="l3Name"></div><button id="l3Nxt" aria-label="العدسة اللي بعدها">◀</button></div>
+  <p id="l3Price" hidden></p>
   <div id="g3dView"><div id="l3Labels"></div><div id="g3dLoad" hidden>⏳ بيتحمّل <span id="g3dPct">0%</span></div><div id="g3dErr" hidden>⚠️ الموديل ماتحمّلش، اتأكد من النت وجرّب تاني</div><button id="l3Exp">🧩 فكّ الطبقات</button><div id="g3dTip">☝️ لف بصباع · ✌️ حرّك وكبّر بصباعين</div></div>
   <div class="g3dKey"><span><i style="background:#8cc8ff"></i>رؤية واضحة</span><span><i style="background:#ffd21a"></i>تشويش خفيف</span><span><i style="background:#f01a1a"></i>تشويش عالي</span></div>
-  <div class="l3PrevBox"><canvas id="l3Prev"></canvas><span class="l3PrevT">👁️ اللي هتشوفه من العدسة</span><div id="l3Warn"></div></div>
+  <div class="l3PrevBox"><canvas id="l3Prev"></canvas><span class="l3PrevT">👁️ اللي هتشوفه من العدسة</span><button id="l3Split">⇆ قبل وبعد</button><div id="l3Sides" hidden><span class="a">✓ عدستك</span><span class="b">عدسة عادية</span></div><div id="l3Warn"></div></div>
   <p id="l3Cap"></p>
   <div id="l3Chips"></div>
   <div class="g3dStats"><div><small>مساحة الوضوح</small><b id="g3dC">–</b></div><div><small>طبقات الحماية</small><b id="g3dL">–</b></div><div><small>الضمان</small><b id="g3dA">–</b></div></div>
@@ -335,7 +345,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v86</div>
+  <div id="ver">v87</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <button class="big" id="fsGo">عرض بملء الشاشة</button>
@@ -415,7 +425,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 86 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 87 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1588,7 +1598,7 @@ async function g3dSync(on){window.__g3dOpen=on;$('g3d').hidden=!on;
   if(!on){if(G3D)G3D.close();return}
   try{if(!G3D){$('g3dLoad').hidden=false;$('g3dPct').textContent='';G3D=await import('./lens3d.js?v='+VER);
       $('g3dHome').onclick=()=>G3D.resetView();$('l3Exp').onclick=()=>G3D.toggleExplode();
-      $('l3Prv').onclick=()=>G3D.step(-1);$('l3Nxt').onclick=()=>G3D.step(1)}
+      $('l3Prv').onclick=()=>G3D.step(-1);$('l3Split').onclick=()=>G3D.toggleSplit();$('l3Nxt').onclick=()=>G3D.step(1)}
     if(!$('g3d').hidden)G3D.open(L3API)}catch(e){$('g3dLoad').hidden=true;$('g3dErr').hidden=false}}
 $('g3dB').addEventListener('click',()=>goHash(MODE+'-3d'));
 $('g3dX').addEventListener('click',()=>history.back());
@@ -1608,8 +1618,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=86;
-const NOTE='عدستك من جوه: المميزات بقت شبكة صغيرة، أربعة في كل صف|كل حاجة في شاشة واحدة: العدسة، والصورة، والمميزات';
+const VER=87;
+const NOTE='عدستك من جوه: زرار قبل وبعد، خط بتسحبه بين عدستك وعدسة عادية|فرق السعر عن الفئة اللي قبلها، محسوب بالهللة في اليوم';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();

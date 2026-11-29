@@ -222,6 +222,13 @@ function stats() {
   $('g3dL').textContent = n + ' من ' + LAYERS.length;
   $('g3dA').textContent = (t.w || '').indexOf('سنتين') >= 0 ? 'سنتين' : 'سنة';
   $('l3Name').innerHTML = API.nameHTML(t);
+  /* price step from the tier just below in the same brand, spread over the warranty days */
+  const same = API.lenses.filter(x => x.b === t.b), k = same.indexOf(t), yrs = (t.w || '').indexOf('سنتين') >= 0 ? 2 : 1, el = $('l3Price');
+  if (k > 0 && t.pr && same[k - 1].pr) {
+    const d = t.pr - same[k - 1].pr, day = d / (yrs * 365), dayT = day < 1 ? Math.round(day * 100) + ' هللة' : day.toFixed(1) + ' ريال';
+    el.innerHTML = '💰 أعلى من ' + same[k - 1].ar + ' بـ ' + d + ' ريال = <b>' + dayT + ' في اليوم</b> على ' + (yrs === 2 ? 'سنتين' : 'سنة') + ' ضمان';
+    el.hidden = false;
+  } else el.hidden = true;
   $('l3Flag').textContent = ['🇰🇷', '🇯🇵', '🇩🇪'][t.b];
 }
 function caption(k) {
@@ -237,6 +244,19 @@ function setLens(i) {
   chips(); stats(); caption(); refreshLens();
 }
 export function step(d) { setLens(idx + d); }
+export function toggleSplit() {
+  split = split >= 0 ? -1 : 0.5;
+  $('l3Split').classList.toggle('on', split >= 0); $('l3Sides').hidden = split < 0;
+}
+function dragSplit(e) { if (split < 0) return; const r = $('l3Prev').getBoundingClientRect(); split = Math.min(0.97, Math.max(0.03, (e.clientX - r.left) / r.width)); }
+let splitWired = false;
+function wireSplit() {
+  if (splitWired) return; splitWired = true;
+  const c = $('l3Prev'); let down = false;
+  c.addEventListener('pointerdown', e => { if (split < 0) return; down = true; c.setPointerCapture(e.pointerId); dragSplit(e); });
+  c.addEventListener('pointermove', e => { if (down) dragSplit(e); });
+  c.addEventListener('pointerup', () => { down = false; });
+}
 export function toggleExplode() { explodeTo = explodeTo ? 0 : 1; $('l3Exp').textContent = explodeTo ? '🧩 ركّب الطبقات' : '🧩 فكّ الطبقات'; }
 
 /* ---------- animation ---------- */
@@ -278,24 +298,14 @@ function frame(now) {
 }
 
 /* ---------- "what you see" preview with the effects of missing layers ---------- */
-const PC = document.createElement('canvas'), TMP = document.createElement('canvas'), BL = document.createElement('canvas'), MK = document.createElement('canvas');
+const PC = document.createElement('canvas'), TMP = document.createElement('canvas'), BL = document.createElement('canvas'), MK = document.createElement('canvas'), PB = document.createElement('canvas');
+let split = -1;
 let specks = null;
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-function preview() {
-  const cv = $('l3Prev'), w = cv.clientWidth, h = cv.clientHeight;
-  if (!w || !h) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-  const x = cv.getContext('2d'), W2 = cv.width, H2 = cv.height, src = API.src();
-  if (!src) return;
-  const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
-  if (!sw || !sh) return;
-  const s = Math.max(W2 / sw, H2 / sh), dw = sw * s, dh = sh * s;
+function paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, C) {
   x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
   x.drawImage(src, (W2 - dw) / 2, (H2 - dh) / 2, dw, dh);
-  const t = T(), I = k => { const L = LAYERS.find(l => l.k === k), lv = levelOf(t, L); return lv < 2 || !st[k] ? 1 : (5 - lv) * 0.08; };
   /* lens design: soft blur that starts at the edge of the clear zone and grows toward the sides */
-  const C = clearPct(shownDesign()) / 100;
   const cw = W2 * (API.sv() ? Math.min(0.9, 0.55 + 0.6 * (C - 0.4)) : Math.min(0.85, 0.3 + 0.48 * (C - 0.55) / 0.25));
   const edgeA = API.sv() ? Math.min(0.9, 0.35 + 0.9 * (0.85 - C)) : Math.min(0.95, 0.45 + 1.4 * (0.82 - C));
   TMP.width = W2 >> 2; TMP.height = H2 >> 2;
@@ -385,6 +395,32 @@ function preview() {
     x.globalAlpha = 0.6 * cl; x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1 * dpr; x.beginPath(); x.arc(cx - R0 * 0.3, cy - R0 * 0.3, R0 * 0.35, Math.PI, Math.PI * 1.6); x.stroke();
   });
   x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
+}
+function preview() {
+  const cv = $('l3Prev'), w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const x = cv.getContext('2d'), W2 = cv.width, H2 = cv.height, src = API.src();
+  if (!src) return;
+  const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
+  if (!sw || !sh) return;
+  const s = Math.max(W2 / sw, H2 / sh), dw = sw * s, dh = sh * s;
+  const t = T(), I = k => { const L = LAYERS.find(l => l.k === k), lv = levelOf(t, L); return lv < 2 || !st[k] ? 1 : (5 - lv) * 0.08; };
+  if (split >= 0) {
+    /* before / after: one side an ordinary lens (basic design, no coatings), the other this lens */
+    if (PB.width !== W2 || PB.height !== H2) { PB.width = W2; PB.height = H2; }
+    paintFX(PB, PB.getContext('2d'), W2, H2, dpr, src, dw, dh, () => 1, clearPct(0) / 100);
+  }
+  paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, clearPct(shownDesign()) / 100);
+  if (split >= 0) {
+    const sx = split * W2;
+    x.save(); x.beginPath(); x.rect(sx, 0, W2 - sx, H2); x.clip(); x.globalAlpha = 1; x.drawImage(PB, 0, 0); x.restore();
+    x.fillStyle = '#fff'; x.fillRect(sx - 1.5 * dpr, 0, 3 * dpr, H2);
+    x.beginPath(); x.arc(sx, H2 / 2, 13 * dpr, 0, 7); x.fill();
+    x.fillStyle = '#0d1430'; x.font = '700 ' + (13 * dpr) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⇆', sx, H2 / 2 + dpr);
+  }
   const warn = LAYERS.filter(L => I(L.k) > 0.5).map(L => L.ic + ' ' + L.warn).join('|');
   if (warn !== lastWarn) { lastWarn = warn; $('l3Warn').innerHTML = warn ? warn.split('|').map(w => '<span>⚠️ ' + w + '</span>').join('') : ''; }
 }
@@ -394,7 +430,7 @@ let lastWarn = null;
 export function open(api) {
   API = api;
   if (!renderer) { setup(); buildLayers(); }
-  running = true; resize();
+  running = true; resize(); wireSplit();
   setLens(API.idx());
   requestAnimationFrame(frame);
 }
