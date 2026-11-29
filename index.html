@@ -174,13 +174,14 @@ body.g3dOn #inkbar,body.g3dOn #updB{display:none!important}
 body.prem button,body.prem .camb{transition:transform .12s ease,box-shadow .2s ease,background-color .2s ease}
 body.prem button:active,body.prem .camb:active{transform:scale(.95)}
 body.prem .card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,0) 40%),var(--panel);border-color:rgba(232,196,106,.18);box-shadow:0 8px 28px rgba(0,0,0,.28)}
-body.prem main>*{animation:pRise .5s ease both}
+body.prem main>*:not(#wrap){animation:pRise .5s ease backwards}
+body.fs main>*:not(#wrap){animation:none!important}
 body.prem main>*:nth-child(2){animation-delay:.05s}body.prem main>*:nth-child(3){animation-delay:.1s}body.prem main>*:nth-child(4){animation-delay:.15s}
 body.prem main>*:nth-child(5){animation-delay:.2s}body.prem main>*:nth-child(6){animation-delay:.25s}body.prem main>*:nth-child(n+7){animation-delay:.3s}
 @keyframes pRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 body.prem #g3d:not([hidden]){animation:pSheet .38s cubic-bezier(.2,.9,.3,1) both}
 @keyframes pSheet{from{opacity:0;transform:translateY(28px) scale(.98)}to{opacity:1;transform:none}}
-body.prem.fs #wrap{animation:pFade .35s ease both}
+body.prem.fs #wrap{animation:none}
 @keyframes pFade{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
 body.prem #fsbar{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 body.prem #fsbar button,body.prem #fsbar #fsDes{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -471,7 +472,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v128</div>
+  <div id="ver">v129</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -560,7 +561,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 128 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 129 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1341,7 +1342,7 @@ function syncSplit(){
   document.body.classList.toggle('split',isSplit());
   $('selA').value=S.i;if(S.cmp>=0)$('selB').value=S.cmp;
 }
-function enterFs(){goHash(MODE+'-full')}
+function enterFs(){if(typeof TOUR!=='undefined'&&TOUR.on)tourEnd();goHash(MODE+'-full')}
 /* keep the full-screen bar on one row: step down padding, then the design subtitle, then the brand word */
 /* ---------- Brillmann technology demos on the live view ---------- */
 const SWIM={a:0,ph:0};
@@ -1786,7 +1787,7 @@ document.querySelectorAll('.acc').forEach(a=>{const h=a.querySelector('.accH'),k
 $('tClose').addEventListener('click',()=>{$('tPanel').classList.remove('pop')});
 tintPanel();
 
-$('sumX').addEventListener('click',()=>{$('sum').hidden=true});
+$('sumX').addEventListener('click',()=>{$('sum').hidden=true;if(typeof TOUR!=='undefined'&&TOUR.on&&TOUR.step>=7)tourEnd()});
 $('sum').addEventListener('click',e=>{if(e.target.id==='sum')$('sum').hidden=true});
 $('sumCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(cardText(LENSES[S.i]));$('sumCopy').textContent='✅ اتنسخ'}catch(_){$('sumCopy').textContent='انسخ يدوي'}setTimeout(()=>{$('sumCopy').textContent='📋 نسخ النص'},1500)});
 
@@ -1877,8 +1878,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=128;
-const NOTE='عدستك من جوه: كل منطقة رؤية ليها لونها الناعم (أزرق بعيد، أخضر متوسط، أصفر قريب)، والأسماء أصغر';
+const VER=129;
+const NOTE='صلّحنا ملء الشاشة وهو بريميوم مفعّل|شريط اعرف أنسب عدسة بيختفي لما تقفل الكارت أو تفتح ملء الشاشة';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
