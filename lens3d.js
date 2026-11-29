@@ -72,7 +72,7 @@ const W = 0.054, H = 0.036, R = 0.13;                 // lens size and front cur
 const inside = (x, y) => Math.pow(Math.abs(x) / (W / 2), 4) + Math.pow(Math.abs(y) / (H / 2), 3.2) <= 1;
 const sag = (x, y) => -(x * x + y * y) / (2 * R);
 
-let viewDirty = true, baseD = 0.1, userMoved = false, API, renderer, scene, camera, controls, lensHolder, layerGroup, running = false, fitted = false;
+let zonesOn = (() => { try { return localStorage.getItem('l3Zones') !== '0'; } catch (_) { return true; } })(), viewDirty = true, baseD = 0.1, userMoved = false, API, renderer, scene, camera, controls, lensHolder, layerGroup, running = false, fitted = false;
 let lensFront = 0.003, explode = 0, explodeTo = 0, idx = 0, st = null, meshes = [], prevT = 0;
 const cache = {}, loader = new GLTFLoader();
 
@@ -282,6 +282,8 @@ function wireSplit() {
   c.addEventListener('pointermove', e => { if (down) dragSplit(e); });
   c.addEventListener('pointerup', () => { down = false; });
 }
+export function toggleZones() { zonesOn = !zonesOn; try { localStorage.setItem('l3Zones', zonesOn ? '1' : '0'); } catch (_) {} $('l3Zn').classList.toggle('on', zonesOn); }
+export function zonesState() { return zonesOn; }
 export function toggleExplode() { userMoved = false; explodeTo = explodeTo ? 0 : 1; document.body.classList.toggle('l3x', !!explodeTo); $('l3Exp').textContent = explodeTo ? '🧩 ركّب الطبقات' : '🧩 فكّ الطبقات'; }
 
 /* straight-on view when assembled; turned about 55° to the side when the layers come apart */
@@ -323,6 +325,16 @@ function frame(now) {
       html += '<span class="' + (has ? '' : 'no') + '" style="left:' + x + 'px;top:' + Math.min(wr.height - 12, Math.max(12, y + (up ? -1 : 1) * (14 + (i % 4 >= 2 ? 22 : 0)))) + 'px;opacity:' + Math.min(1, (explode - 0.3) * 2) + '">' + L.ic + ' ' + L.ar + '</span>';
     }
   });
+  /* names of the vision zones with their distances, on the lens itself */
+  if (zonesOn && explode < 0.25) {
+    const Z = API.sv() ? [[0, '🎯 منطقة الوضوح', 'لمسافة واحدة حسب مقاسك']]
+      : [[10.5, '🏔️ بعيد', 'من 3 متر لحد الأفق'], [-3.5, '💻 متوسط', '60 سم – 1.5 متر'], [-12.5, '📖 قريب', '35 – 45 سم']];
+    Z.forEach(([yy, t, d]) => {
+      P.set(0, yy / 1000, FRONT + 0.0004).project(camera);
+      const x = (P.x + 1) / 2 * r.width + (r.left - wr.left), y = (1 - P.y) / 2 * r.height + (r.top - wr.top);
+      html += '<span class="zl" style="left:' + x + 'px;top:' + y + 'px;opacity:' + (1 - explode * 4) + '"><b>' + t + '</b><small>' + d + '</small></span>';
+    });
+  }
   lab.innerHTML = html;
   controls.update();
   renderer.render(scene, camera);
