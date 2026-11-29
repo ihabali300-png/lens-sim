@@ -445,8 +445,8 @@ function preview() {
     x.beginPath(); x.arc(sx, H2 / 2, 13 * dpr, 0, 7); x.fill();
     x.fillStyle = '#0d1430'; x.font = '700 ' + (13 * dpr) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⇆', sx, H2 / 2 + dpr);
   }
-  const warn = LAYERS.filter(L => I(L.k) > 0.5).map(L => L.ic + ' ' + L.warn + (CYC[L.k] ? ' · 🧻 مسحتها ' + Math.max(1, cyc(L.k).n % 12 + 1) + ' مرة' : '')).join('|');
-  if (warn !== lastWarn) { lastWarn = warn; $('l3Warn').innerHTML = warn ? warn.split('|').map(w => '<span>⚠️ ' + w + '</span>').join('') : ''; }
+  const warn = LAYERS.filter(L => I(L.k) > 0.5).map(L => L.ic + ' ' + L.warn + (CYC[L.k] ? ' · 🧻×' + Math.max(1, cyc(L.k).n % 12 + 1) : '')).join('|');
+  if (warn !== lastWarn) { lastWarn = warn; const ws = warn ? warn.split('|') : []; $('l3Warn').className = ws.length > 1 ? 'many' : ''; $('l3Warn').innerHTML = ws.map(w => '<span>⚠️ ' + w + '</span>').join(''); }
 }
 let lastWarn = null;
 
