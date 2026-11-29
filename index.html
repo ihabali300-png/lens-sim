@@ -200,6 +200,9 @@ body.prem .qa button,body.prem .pills button,body.prem .pills .camb{position:rel
 .tPick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px;border-radius:18px;background:#16204a;border:1px solid #2d3a72;color:#fff;font-size:16px;font-weight:700}
 .tPick button i{font-style:normal;font-size:38px}.tPick button small{font-size:12px;color:#a4b0d6;font-weight:500}
 .tPick.t3{grid-template-columns:1fr}.tPick.t3 button{flex-direction:row;justify-content:flex-start;gap:14px;padding:14px 18px}.tPick.t3 button i{font-size:30px}
+.tPick.tm{grid-template-columns:1fr 1fr;gap:9px}.tPick.tm button{padding:12px 6px;font-size:14px}.tPick.tm button i{font-size:28px}
+.tNextQ{display:block;width:100%;margin-top:14px;padding:13px!important;border-radius:14px!important;font-size:16px!important;font-weight:700;background:#e8c46a!important;color:#231a04!important;border:0!important}
+.tNextQ:disabled{opacity:.35}
 .tPick button.on{border-color:#e8c46a;background:rgba(232,196,106,.15)}
 .tBack{display:block;margin:16px auto 0;background:none!important;border:0!important;color:#a4b0d6!important;font-size:13px}
 .tRes{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px auto 14px;padding:16px 22px;border-radius:20px;background:linear-gradient(135deg,#f3d27a,#c9973a);color:#231a04;box-shadow:0 10px 30px rgba(232,196,106,.35);animation:spPop .6s cubic-bezier(.2,1.4,.4,1) both;width:fit-content}
@@ -464,7 +467,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v124</div>
+  <div id="ver">v125</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -553,7 +556,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 124 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 125 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1697,27 +1700,30 @@ $('fsTint').addEventListener('click',()=>{$('tPanel').classList.toggle('pop')});
 const TOUR={on:false,step:0,a:{}};
 const TQ=()=>[
  {k:'scr',q:'بتقعد على الشاشات أد إيه في اليوم؟',s:'موبايل، كمبيوتر، تلفزيون',o:[['low','📵','أقل من ساعتين'],['mid','📱','من 2 لـ 5 ساعات'],['high','💻','أكتر من 5 ساعات']]},
- {k:'day',q:'يومك بيعدّي فين أكتر؟',s:'وهنوريك العدسة في نفس المكان',o:[['office','💼','مكتب'],['car','🚗','سواقة كتير'],['home','🏠','البيت'],['door','☀️','برّه في الشمس']]},
+ {k:'day',multi:1,q:'يومك بيعدّي فين؟',s:'اختار كل اللي ينطبق عليك',o:[['office','💼','مكتب وشاشات'],['read','📖','قراية وشغل قريب'],['car','🚗','سواقة بالنهار'],['night','🌙','سواقة بالليل'],['home','🏠','البيت'],['sport','🏃','حركة ورياضة'],['door','☀️','برّه في الشمس']]},
  isSV()?{k:'edge',q:'بتحس بتشويش لما تبص من طرف النضارة؟',s:'من غير ما تلف راسك',o:[['yes','😣','أيوه بيضايقني'],['some','🙂','أحياناً'],['no','😌','لأ خالص']]}
        :{k:'edge',q:'أول مرة تلبس نضارة بروجرسيف؟',s:'عدسة بعيد وقريب في نفس الوقت',o:[['yes','🆕','أيوه أول مرة'],['before','🔁','لبستها قبل كده'],['hard','😣','لبستها وتعبت معاها']]},
  {k:'env',q:'بتتعرض لتراب أو بتخرج من التكييف للحر كتير؟',s:'الشبورة والتراب على العدسة',o:[['often','🌪️','كتير'],['some','🌤️','أحياناً'],['rare','🏢','نادراً']]},
  {k:'pri',q:'إيه أهم حاجة عندك في العدسة؟',s:'مفيش إجابة غلط',o:[['price','💰','السعر الأوفر'],['bal','⚖️','توازن بين السعر والجودة'],['best','💎','أعلى راحة وجودة']]}];
 function tDots(){const n=TOUR.step;document.querySelectorAll('.tDots i').forEach((d,k)=>d.classList.toggle('on',k<=n));$('tStep').textContent=n<5?'سؤال '+(n+1)+' من 5':'✨ أنسب عدسة ليك'}
 /* score every lens against the answers */
-function tourPick(){const A=TOUR.a,lv=(t,k)=>(t.p||[])[k]||0,ar=t=>t.lv==='متقدمة جداً'?5:t.lv==='متقدمة'?4:3,di=t=>DESIGNS.indexOf(desOf(t));
-  const w={blue:{low:.4,mid:1,high:1.8}[A.scr],uv:A.day==='door'?1.6:A.day==='car'?1:.4,ar:(A.day==='car'?1.6:.6)+(A.scr==='high'?.6:0),
+function tourPick(){const A=TOUR.a,D=A.day||[],has=k=>D.includes(k),lv=(t,k)=>(t.p||[])[k]||0,ar=t=>t.lv==='متقدمة جداً'?5:t.lv==='متقدمة'?4:3,di=t=>DESIGNS.indexOf(desOf(t));
+  const w={blue:{low:.4,mid:1,high:1.8}[A.scr],uv:has('door')||has('sport')?1.6:has('car')?1:.4,ar:(has('night')?2:has('car')?1.4:.6)+(A.scr==='high'?.6:0),
     fog:{often:1.2,some:.6,rare:.2}[A.env],dust:{often:1.2,some:.6,rare:.2}[A.env],hard:.6,clean:.5,
     des:{yes:2.2,before:1.2,hard:3,some:1.2,no:.6}[A.edge]};
   /* budget picks the price range, the answers pick how far up inside it */
   const byP=LENSES.map((t,i)=>({i,t})).sort((a,b)=>a.t.pr-b.t.pr),n=byP.length,third=Math.ceil(n/3);
   const band={price:byP.slice(0,third+1),bal:byP.slice(Math.floor(n/3),Math.floor(n/3)+third+1),best:byP.slice(n-third)}[A.pri];
-  const need=({low:0,mid:.5,high:1}[A.scr]+{home:0,office:.5,door:.8,car:1}[A.day]+{no:0,some:.5,before:.4,yes:.8,hard:1}[A.edge]+{rare:0,some:.5,often:1}[A.env])/4;
+  const need=({low:0,mid:.5,high:1}[A.scr]+Math.min(1,Math.max(0,...D.map(k=>({home:0,office:.5,read:.8,door:.7,car:.8,sport:.9,night:1})[k]||0))+(D.length>2?.15:0))+{no:0,some:.5,before:.4,yes:.8,hard:1}[A.edge]+{rare:0,some:.5,often:1}[A.env])/4;
   const best=band[Math.min(band.length-1,Math.round(need*(band.length-1)))];
   const why=[];const add=(c,txt)=>{if(c&&why.length<4)why.push(txt)};
   add(w.blue>=1&&lv(best.t,1)>=3,'🔵 فلتر قوي للضوء الأزرق لوقتك الطويل على الشاشات');
   add(w.des>=2&&di(best.t)>=1,isSV()?'🎯 تصميم '+desOf(best.t).ar+': وضوح أوسع على الأطراف':'🎯 تصميم '+desOf(best.t).ar+': ممر أوسع وتعوّد أسرع');
-  add(A.day==='car','✨ مضاد انعكاس يقلل لمعة الطريق والعربيات بالليل');
-  add(A.day==='door'&&lv(best.t,2)>=3,'☀️ حماية UV لعينك وانت برّه');
+  add(has('read')&&di(best.t)>=1,isSV()?'📖 وضوح مريح للقراية والشغل القريب':'📖 منطقة قراية أوسع للشغل القريب');
+  add(has('night'),'🌙 مضاد انعكاس يقلل لمعة الكشافات بالليل');
+  add(has('car')&&!has('night'),'✨ مضاد انعكاس يقلل لمعة الطريق والعربيات');
+  add(has('sport')&&di(best.t)>=1,'🏃 رؤية ثابتة وانت بتتحرك');
+  add((has('door')||has('sport'))&&lv(best.t,2)>=3,'☀️ حماية UV لعينك وانت برّه');
   add(A.env==='often'&&lv(best.t,3)>=3,'🌫️ مقاومة للشبورة والتراب، مسح أقل طول اليوم');
   add(A.pri==='price','💰 أوفر اختيار يغطي احتياجاتك');
   add(A.pri==='best','💎 أعلى راحة في الفئة');
@@ -1727,8 +1733,14 @@ function tourPick(){const A=TOUR.a,lv=(t,k)=>(t.p||[])[k]||0,ar=t=>t.lv==='مت�
 function tourGo(n){TOUR.step=n;$('sum').hidden=true;
   if(n<=5){if(location.hash.endsWith('-3d'))history.back();$('tBar').hidden=true;$('tour').hidden=false;tDots();
     if(n<5){const Q=TQ()[n];
-      $('tBody').innerHTML='<h2>'+Q.q+'</h2><p class="s">'+Q.s+'</p><div class="tPick'+(Q.o.length===3?' t3':'')+'">'+Q.o.map(([k,i,t])=>'<button data-k="'+k+'" class="'+(TOUR.a[Q.k]===k?'on':'')+'"><i>'+i+'</i>'+t+'</button>').join('')+'</div>'+(n?'<button class="tBack">▶ السؤال اللي قبله</button>':'');
-      $('tBody').querySelectorAll('.tPick button').forEach(b=>b.onclick=()=>{TOUR.a[Q.k]=b.dataset.k;if(Q.k==='day')setScene(b.dataset.k,true);setTimeout(()=>tourGo(n+1),160)});
+      const sel=k=>Q.multi?(TOUR.a[Q.k]||[]).includes(k):TOUR.a[Q.k]===k;
+      $('tBody').innerHTML='<h2>'+Q.q+'</h2><p class="s">'+Q.s+'</p><div class="tPick'+(Q.o.length===3?' t3':Q.multi?' tm':'')+'">'+Q.o.map(([k,i,t])=>'<button data-k="'+k+'" class="'+(sel(k)?'on':'')+'"><i>'+i+'</i>'+t+'</button>').join('')+'</div>'+
+        (Q.multi?'<button class="tNextQ"'+((TOUR.a[Q.k]||[]).length?'':' disabled')+'>التالي ◀</button>':'')+(n?'<button class="tBack">▶ السؤال اللي قبله</button>':'');
+      const SCN={office:'office',read:'office',car:'car',night:'car',home:'home',sport:'door',door:'door'};
+      $('tBody').querySelectorAll('.tPick button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+        if(Q.multi){const a=TOUR.a[Q.k]=TOUR.a[Q.k]||[],x=a.indexOf(k);x<0?a.push(k):a.splice(x,1);b.classList.toggle('on',x<0);$('tBody').querySelector('.tNextQ').disabled=!a.length;return}
+        TOUR.a[Q.k]=k;setTimeout(()=>tourGo(n+1),160)});
+      const nx=$('tBody').querySelector('.tNextQ');if(nx)nx.onclick=()=>{const a=TOUR.a[Q.k]||[];if(!a.length)return;setScene(SCN[a[0]]||'office',true);tourGo(n+1)};
       const bk=$('tBody').querySelector('.tBack');if(bk)bk.onclick=()=>tourGo(n-1)}
     else{const R=tourPick(),t=R.best.t;S.i=R.best.i;S.cmp=-1;S.cmpOn=false;render();
       $('tBody').innerHTML='<h2>أنسب عدسة ليك</h2><div class="tRes"><span class="fl">'+['🇰🇷','🇯🇵','🇩🇪'][t.b]+'</span><b>'+full(t)+'</b><span class="st">'+'★'.repeat(tierStars(t))+'</span><small>'+desOf(t).ar+(adaptTxt(t)?' · التعوّد '+adaptTxt(t):'')+'</small></div>'+
@@ -1861,8 +1873,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=124;
-const NOTE='🎯 اعرف أنسب عدسة ليك: 5 أسئلة سريعة للعميل، وبعدها أنسب عدسة ليه وليه هي بالذات|من النتيجة: شوفها من جوه 3D، أو طلّع كارته';
+const VER=125;
+const NOTE='اعرف أنسب عدسة ليك: سؤال يومك بقى فيه 7 اختيارات (قراية، سواقة بالليل، رياضة…) وتقدر تختار أكتر من واحد';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
