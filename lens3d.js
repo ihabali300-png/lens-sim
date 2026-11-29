@@ -72,7 +72,7 @@ const W = 0.054, H = 0.036, R = 0.13;                 // lens size and front cur
 const inside = (x, y) => Math.pow(Math.abs(x) / (W / 2), 4) + Math.pow(Math.abs(y) / (H / 2), 3.2) <= 1;
 const sag = (x, y) => -(x * x + y * y) / (2 * R);
 
-let zonesOn = (() => { try { return localStorage.getItem('l3Zones') !== '0'; } catch (_) { return true; } })(), viewDirty = true, baseD = 0.1, userMoved = false, API, renderer, scene, camera, controls, lensHolder, layerGroup, running = false, fitted = false;
+let zoneT = null, zonesOn = (() => { try { return localStorage.getItem('l3Zones') !== '0'; } catch (_) { return true; } })(), viewDirty = true, baseD = 0.1, userMoved = false, API, renderer, scene, camera, controls, lensHolder, layerGroup, running = false, fitted = false;
 let lensFront = 0.003, explode = 0, explodeTo = 0, idx = 0, st = null, meshes = [], prevT = 0;
 const cache = {}, loader = new GLTFLoader();
 
@@ -218,6 +218,28 @@ function body(front) {
   rim2.position.z = back.position.z;
   g.add(edge, back, rim2); return (BODY[k] = g);
 }
+/* soft colours of the vision zones on the lens: far blue, intermediate green, near amber (as in the simulator) */
+let ZONE = null;
+function zoneMesh(t) {
+  if (!ZONE) {
+    const g = new THREE.PlaneGeometry(W, H, 54, 36), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, sag(p.getX(i), p.getY(i)));
+    g.computeVertexNormals();
+    const cv = document.createElement('canvas'); cv.width = 216; cv.height = 144;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    ZONE = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    ZONE.renderOrder = 1.5; ZONE.userData.cv = cv; scene.add(ZONE);
+  }
+  const cv = ZONE.userData.cv, x = cv.getContext('2d'), id = x.createImageData(cv.width, cv.height), d = id.data, Lc = API.L ? API.L() : 14;
+  for (let j = 0; j < cv.height; j++) for (let i = 0; i < cv.width; i++) {
+    const X = ((i + 0.5) / cv.width - 0.5) * W * 1000, Yc = (0.5 - (j + 0.5) / cv.height) * H * 1000, y = Yc - 3, o = (j * cv.width + i) * 4;
+    if (!inside(X / 1000, Yc / 1000) || API.sv()) { d[o + 3] = 0; continue; }
+    const hw = API.halfW(t, y), e = Math.max(0, Math.min(1, (hw - Math.abs(X)) / 2.5));
+    const c = y > -2 ? [110, 180, 255] : y > -Lc * 0.85 ? [90, 225, 160] : [255, 195, 90];
+    d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = e * 120;
+  }
+  x.putImageData(id, 0, 0); ZONE.material.map.needsUpdate = true;
+}
 /* ---------- state / UI ---------- */
 function T() { return API.lenses[idx]; }
 function shownDesign() { return st.design ? designOf(T()) : 0; }
@@ -262,6 +284,7 @@ function caption(k) {
 }
 function toggle(k) { st[k] = !st[k]; if (CYC[k]) dayT0 = performance.now(); chips(); caption(k); if (k === 'design') { refreshLens(); stats(); } }
 function setLens(i) {
+  zoneT = null;
   userMoved = false; viewDirty = true;
   dayT0 = performance.now();
   idx = (i + API.lenses.length) % API.lenses.length;
@@ -325,6 +348,8 @@ function frame(now) {
       html += '<span class="' + (has ? '' : 'no') + '" style="left:' + x + 'px;top:' + Math.min(wr.height - 12, Math.max(12, y + (up ? -1 : 1) * (14 + (i % 4 >= 2 ? 22 : 0)))) + 'px;opacity:' + Math.min(1, (explode - 0.3) * 2) + '">' + L.ic + ' ' + L.ar + '</span>';
     }
   });
+  if (!API.sv() && zoneT !== t) { zoneT = t; zoneMesh(t); }
+  if (ZONE) { ZONE.visible = !API.sv() && zonesOn && explode < 0.25; ZONE.position.z = FRONT + 0.00005; ZONE.material.opacity = Math.max(0, 1 - explode * 4); }
   /* names of the vision zones with their distances, on the lens itself */
   if (zonesOn && explode < 0.25) {
     const Z = API.sv() ? [[0, '🎯 منطقة الوضوح', 'لمسافة واحدة حسب مقاسك']]
