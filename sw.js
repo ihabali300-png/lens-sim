@@ -1,5 +1,5 @@
 /* offline support: keeps the app, the 3D viewer and its models on the phone */
-const CACHE = 'ivl-offline-v1';
+const CACHE = 'ivl-offline-v2';
 const CORE = [
   './', 'index.html', 'lens3d.js', 'depth-worker.js', 'manifest.json', 'icon-512.png',
   'vendor/three/three.module.min.js',
@@ -8,6 +8,7 @@ const CORE = [
   'vendor/three/addons/utils/BufferGeometryUtils.js',
   'models/G1_Hard_Classic.glb', 'models/G2_Soft_Multi.glb', 'models/G3_Freeform_Back.glb',
   'models/G4_Digital_Individual.glb', 'models/G5_Binocular_Personal.glb',
+  'scenes/office.jpg', 'scenes/car.jpg', 'scenes/home.jpg', 'scenes/door.jpg',
 ];
 
 self.addEventListener('install', e => {
@@ -26,7 +27,7 @@ self.addEventListener('fetch', e => {
   const same = url.origin === self.location.origin;
 
   /* models and the 3D library: from the phone first (they rarely change) */
-  if (same && /\/(models|vendor)\//.test(url.pathname)) {
+  if (same && /\/(models|vendor|scenes)\//.test(url.pathname)) {
     e.respondWith(caches.open(CACHE).then(c => c.match(keyOf(url)).then(hit => hit || fetch(req).then(r => {
       if (r.ok) c.put(keyOf(url), r.clone()); return r;
     }))));

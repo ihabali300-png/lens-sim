@@ -417,7 +417,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v97</div>
+  <div id="ver">v98</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -505,7 +505,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 97 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 98 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -950,12 +950,18 @@ $('live').addEventListener('click',async()=>{
 });
 $('photo').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
-  const img=new Image();img.onload=()=>{stopLive();SRC='photo';srcRes();syncSrc();lastImg=img;coverInto(img,img.naturalWidth,img.naturalHeight);msg('');depKick(true);draw()};
+  const img=new Image();img.onload=()=>{stopLive();SRC='photo';photoScene=null;srcRes();syncSrc();lastImg=img;coverInto(img,img.naturalWidth,img.naturalHeight);msg('');depKick(true);draw()};
   img.onerror=()=>msg('الصورة دي مش راضية تفتح، جرّب صورة تانية.');
   img.src=URL.createObjectURL(f);e.target.value='';
 });
-function syncSrc(){document.querySelectorAll('#scn button[data-s]').forEach(b=>b.setAttribute('aria-pressed',SRC==='scene'&&b.dataset.s===S.scene));$('live').setAttribute('aria-pressed',SRC==='live')}
-function setScene(k){stopLive();SRC='scene';srcRes();S.scene=k;buildQ();paintScene();msg('');syncSrc();draw();if(typeof tintRun==='function')tintRun()}
+function syncSrc(){document.querySelectorAll('#scn button[data-s]').forEach(b=>b.setAttribute('aria-pressed',(SRC==='scene'||(SRC==='photo'&&photoScene))&&b.dataset.s===S.scene));$('live').setAttribute('aria-pressed',SRC==='live')}
+/* premium mode: ready-made scenes are real photos, run through the photo pipeline */
+let photoScene=null;
+function setScene(k){
+  if(typeof PREM!=='undefined'&&PREM){const img=new Image();img.onload=()=>{stopLive();SRC='photo';photoScene=k;S.scene=k;srcRes();lastImg=img;coverInto(img,img.naturalWidth,img.naturalHeight);syncSrc();msg('');depKick(true);draw();if(typeof tintRun==='function')tintRun()};
+    img.onerror=()=>{PREM_FALLBACK(k)};img.src='scenes/'+k+'.jpg';return}
+  PREM_FALLBACK(k)}
+function PREM_FALLBACK(k){photoScene=null;stopLive();SRC='scene';srcRes();S.scene=k;buildQ();paintScene();msg('');syncSrc();draw();if(typeof tintRun==='function')tintRun()}
 $('scn').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)setScene(b.dataset.s)});
 $('fsScene').addEventListener('click',()=>{const L=['office','car','home','door'];setScene(L[(L.indexOf(S.scene)+1)%4])});
 
@@ -1629,15 +1635,15 @@ document.querySelectorAll('.sunB').forEach(b=>b.addEventListener('click',()=>{S.
 document.querySelectorAll('.spdB').forEach(b=>b.addEventListener('click',()=>{S.spd={1:5,5:20,20:1}[S.spd];tintPanel()}));
 $('fsTint').addEventListener('click',()=>{$('tPanel').classList.toggle('pop')});
 /* premium mode (experimental) */
-let PREM=false;try{PREM=localStorage.getItem('premium')==='1'}catch(_){}
+var PREM=false;try{PREM=localStorage.getItem('premium')==='1'}catch(_){}
 function premUi(){document.body.classList.toggle('prem',PREM);$('premB').setAttribute('aria-pressed',PREM)}
-$('premB').addEventListener('click',()=>{PREM=!PREM;try{localStorage.setItem('premium',PREM?'1':'0')}catch(_){}premUi();if(PREM)showSplash()});
+$('premB').addEventListener('click',()=>{PREM=!PREM;try{localStorage.setItem('premium',PREM?'1':'0')}catch(_){}premUi();if(PREM)showSplash();if(SRC==='scene'||photoScene)setScene(S.scene)});
 function showSplash(){const s=$('splash');$('spLogo').src=$('logo').src;s.hidden=false;s.style.animation='none';void s.offsetWidth;s.style.animation='';setTimeout(()=>{s.hidden=true},1800)}
 document.addEventListener('pointerdown',e=>{if(!PREM)return;const b=e.target.closest('button,.camb');if(!b)return;
   try{navigator.vibrate&&navigator.vibrate(7)}catch(_){}
   if(getComputedStyle(b).position==='static')return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),sp=document.createElement('span');
   sp.className='rip';sp.style.width=sp.style.height=d+'px';sp.style.left=(e.clientX-r.left-d/2)+'px';sp.style.top=(e.clientY-r.top-d/2)+'px';b.appendChild(sp);setTimeout(()=>sp.remove(),520)},{passive:true});
-premUi();if(PREM)showSplash();
+premUi();if(PREM){showSplash();setTimeout(()=>{if(SRC==='scene')setScene(S.scene)},50)}
 function frameUi(){document.querySelectorAll('#frShape button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===FR.shape));
   document.querySelectorAll('#frSize button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===FR.size))}
 function setFrame(k,v){FR[k]=v;NP=FRAMES[FR.shape].np;try{localStorage.setItem('frameTest',JSON.stringify(FR))}catch(_){}frameUi();render()}
@@ -1728,8 +1734,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=97;
-const NOTE='جديد: زرار ✨ بريميوم تجريبي فوق، شاشة بداية باللوجو، وحركة ناعمة، واهتزاز خفيف، وشكل أشيك|تقدر تقفله وترجع للشكل العادي في أي وقت';
+const VER=98;
+const NOTE='✨ بريميوم: المشاهد بقت صور حقيقية للمكتب والعربية والبيت وجوه وبرّه|اقفل بريميوم ترجع الرسومات العادية';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
