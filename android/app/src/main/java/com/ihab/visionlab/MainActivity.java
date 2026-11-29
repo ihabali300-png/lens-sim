@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
         setContentView(web);
         immersive();
         WebSettings s = web.getSettings();
+        s.setTextZoom(100); /* keep the app's own text sizes whatever the phone's font size setting */
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);

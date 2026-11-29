@@ -207,10 +207,10 @@ function refreshLens() {
   loadDesign(di, g => { if (shownDesign() !== di) return; lensHolder.clear(); lensHolder.add(g); lensFront = g.userData.front || 0.003; });
 }
 function chips() {
-  const t = T(), html = ['<button data-k="design" class="' + (st.design ? 'on' : '') + '"><b>🎯 ' + API.desName(t).replace('تصميم ', '') + '</b><small>' + '★'.repeat(Math.min(5, designOf(t) + (API.sv() ? 2 : 1))) + '</small></button>'];
+  const t = T(), html = ['<button data-k="design" class="' + (st.design ? 'on' : '') + '"><b>' + API.desName(t).replace('تصميم ', '') + '</b><small>🎯 ' + '★'.repeat(Math.min(5, designOf(t) + (API.sv() ? 2 : 1))) + '</small></button>'];
   ['hard', 'ar', 'blue', 'uv', 'fog', 'dust', 'clean'].map(k => LAYERS.find(L => L.k === k)).forEach(L => {
     const lv = levelOf(t, L), has = lv >= 2;
-    html.push('<button data-k="' + L.k + '" class="' + (!has ? 'no' : st[L.k] ? 'on' : '') + '"' + (has ? '' : ' disabled') + '><b>' + L.ic + ' ' + L.sh + '</b><small>' +
+    html.push('<button data-k="' + L.k + '" class="' + (!has ? 'no' : st[L.k] ? 'on' : '') + '"' + (has ? '' : ' disabled') + '><b>' + L.sh + '</b><small>' + L.ic + ' ' +
       (has ? '★'.repeat(lv) : 'مش موجودة') + '</small></button>');
   });
   $('l3Chips').innerHTML = html.join('');
@@ -226,7 +226,7 @@ function stats() {
   const same = API.lenses.filter(x => x.b === t.b), k = same.indexOf(t), yrs = (t.w || '').indexOf('سنتين') >= 0 ? 2 : 1, el = $('l3Price');
   if (k > 0 && t.pr && same[k - 1].pr) {
     const d = t.pr - same[k - 1].pr, day = d / (yrs * 365), dayT = day < 1 ? Math.round(day * 100) + ' هللة' : day.toFixed(1) + ' ريال';
-    el.innerHTML = '💰 أعلى من ' + same[k - 1].ar + ' بـ ' + d + ' ريال = <b>' + dayT + ' في اليوم</b> على ' + (yrs === 2 ? 'سنتين' : 'سنة') + ' ضمان';
+    el.innerHTML = '💰 أعلى من ' + same[k - 1].ar + ' بـ ' + d + ' ريال = <b>' + dayT + ' في اليوم</b>';
     el.hidden = false;
   } else el.hidden = true;
   $('l3Flag').textContent = ['🇰🇷', '🇯🇵', '🇩🇪'][t.b];
@@ -287,8 +287,8 @@ function frame(now) {
     if (explode > 0.3 && (a > 0.5 || !has)) {
       const up = i % 2 === 0, yy = up ? H / 2 : -H / 2;
       P.set(0, yy, sag(0, yy) + g.userData.z).project(camera);
-      const x = (P.x + 1) / 2 * r.width + (r.left - wr.left), y = (1 - P.y) / 2 * r.height + (r.top - wr.top);
-      html += '<span class="' + (has ? '' : 'no') + '" style="left:' + x + 'px;top:' + (y + (up ? -1 : 1) * (14 + (i % 4 >= 2 ? 22 : 0))) + 'px;opacity:' + Math.min(1, (explode - 0.3) * 2) + '">' + L.ic + ' ' + L.ar + '</span>';
+      const x = Math.min(wr.width - 52, Math.max(52, (P.x + 1) / 2 * r.width + (r.left - wr.left))), y = (1 - P.y) / 2 * r.height + (r.top - wr.top);
+      html += '<span class="' + (has ? '' : 'no') + '" style="left:' + x + 'px;top:' + Math.min(wr.height - 12, Math.max(12, y + (up ? -1 : 1) * (14 + (i % 4 >= 2 ? 22 : 0)))) + 'px;opacity:' + Math.min(1, (explode - 0.3) * 2) + '">' + L.ic + ' ' + L.ar + '</span>';
     }
   });
   lab.innerHTML = html;
