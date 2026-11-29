@@ -195,6 +195,19 @@ body.prem .qa button,body.prem .pills button,body.prem .pills .camb{position:rel
 #tourB{margin:0 0 8px;background:linear-gradient(135deg,#2b6fff,#7b4dff)!important;color:#fff!important;border:0!important;border-radius:14px!important;font-size:15px!important;padding:11px!important;box-shadow:0 6px 18px rgba(80,90,255,.35)}
 #tour{position:fixed;inset:0;z-index:4000;background:radial-gradient(circle at 50% 30%,#1d2a5c,#0b1128 75%);color:#fff;direction:rtl;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;animation:pFade .35s ease both}
 #tour[hidden]{display:none}
+#tour.ls .tDots{visibility:hidden}
+.lsPair{display:flex;align-items:stretch;gap:8px;margin:4px 0 12px}.lsPair>div{flex:1;border-radius:14px;padding:9px 8px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.lsPair .hi{background:linear-gradient(135deg,#f3d27a,#c9973a);color:#231a04}.lsPair .lo{background:#16204a;border:1px solid #2d3a72}
+.lsPair small{font-size:11.5px;opacity:.8}.lsPair b{font-size:15px}.lsPair span{font-size:12.5px;font-weight:700}.lsPair>i{align-self:center;font-style:normal;color:#e8c46a}
+.lsList{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:6px}
+.lsList li{display:flex;align-items:center;gap:10px;background:rgba(255,90,90,.09);border:1px solid rgba(255,120,120,.28);border-radius:12px;padding:7px 11px}
+.lsList li i{font-style:normal;font-size:20px}.lsList li div{display:flex;flex-direction:column}.lsList b{font-size:14px}.lsList small{font-size:12px;color:#c9d3f2}
+.lsDay{background:#10301f;border:1px solid #2ecc71;color:#bff5d4;border-radius:12px;padding:9px 12px;font-size:13.5px;margin:0 0 12px;text-align:center}
+.lsNote{text-align:center;font-size:11px;color:#8d98bf;margin:10px 0 0}
+#eyeB{position:absolute;z-index:4;left:8px;top:8px;background:rgba(13,20,48,.8);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:5px 12px;font-size:13px}
+#eyeB[aria-pressed="true"]{background:#e8c46a;color:#231a04;border-color:#e8c46a}
+#lossTag{position:absolute;z-index:4;right:8px;top:8px;white-space:nowrap;background:#ff8a3d;color:#1b0c00;border:0;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+body.fs #lossTag{top:52px}#lossTag[hidden]{display:none}
 .tTop{display:flex;justify-content:space-between;align-items:center}
 #tStep{font-size:12px;color:#a4b0d6;font-weight:700}
 #tEnd{width:34px;height:34px;border-radius:50%;padding:0;background:#1e2a58;border:1px solid #3a4a8a;color:#fff}
@@ -472,7 +485,9 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v129</div>
+  <div id="ver">v130</div>
+  <button id="eyeB" aria-pressed="false">👁️ حرّك عينك</button>
+  <button id="lossTag" hidden>⚠️ هتخسر إيه؟</button>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -1206,6 +1221,7 @@ function draw(){
     tag('☀️ برّه',lx+52,'#ffd23f','#3a2a00');tag('🏠 جوه',lx-52,'rgba(13,20,48,.9)','#fff');
     ctx.restore();
   });
+  if(typeof eyeDraw==='function')eyeDraw();
 }
 function SF(){return SRC==='live'?Math.max(6,Math.min(10,Math.round(2000/SW))):SCL}
 function srcRes(){const f=SF();if(sharp.width!==f*SW||sharp.height!==f*90){sharp.width=f*SW;sharp.height=f*90}}
@@ -1255,7 +1271,7 @@ function render(){
   const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
   $('oAdd').textContent='+'+S.add.toFixed(2);if(typeof syncQ==='function')syncQ();$('oSph').textContent=sg(S.sph);$('oCyl').textContent=sg(S.cyl);$('oAxis').textContent=S.axis+'°';
   $('rxLine').textContent='المقاس: '+sg(S.sph)+' / '+sg(S.cyl)+' × '+S.axis+'° · إضافة +'+S.add.toFixed(2);
-  draw();
+  draw();if(typeof lossTag==='function')lossTag();
 }
 S.cmpOn=false;S.vb=-1;
 function pick(i){S.dOv=-1;S.i=clamp(i,0,LENSES.length-1);if(S.cmp===S.i)S.cmp=-1;S.vb=LENSES[S.i].b;render()}
@@ -1436,15 +1452,16 @@ document.addEventListener('fullscreenchange',()=>{
 });
 let drag=null,dq=0;const reqDraw=()=>{if(SRC==='live')return;if(!dq)dq=requestAnimationFrame(()=>{dq=0;draw()})};
 let moved=0;
-cv.addEventListener('pointerdown',e=>{if(S.pen||e.pointerType==='pen'){inkStart(e);return}drag=[e.clientX,e.clientY];moved=0;$('hint').style.display='none';try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointerdown',e=>{if(S.pen||e.pointerType==='pen'){inkStart(e);return}drag=[e.clientX,e.clientY];moved=0;$('hint').style.display='none';if(EYE.on&&!DEMO){eyeTo(e);draw()}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{
   if(inkCur){inkMove(e);return}
   if(!drag)return;
   let dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved+=Math.abs(dx)+Math.abs(dy);drag=[e.clientX,e.clientY];
+  if(EYE.on&&!DEMO){const d=eyeTo(e);eyeSwim(d);if(SRC!=='live')reqDraw();return}
   if(rot){const t=dx;dx=dy;dy=-t}
   S.gx=clamp(S.gx+dx/sc,25,SW-25);S.gy=clamp(S.gy+dy/sc,20,72);reqDraw();if(typeof tintRun==='function')tintRun();
 });
-cv.addEventListener('pointerup',e=>{if(inkCur){inkCur=null;return}if(drag&&moved<6){const z=zoneAt(e);if(z)toggleZ(z)}drag=null});
+cv.addEventListener('pointerup',e=>{if(inkCur){inkCur=null;return}if(drag&&moved<6&&!EYE.on){const z=zoneAt(e);if(z)toggleZ(z)}drag=null});
 let lastTap=0;cv.addEventListener('pointerup',e=>{if(SRC!=='live'||e.pointerType==='pen')return;const t=performance.now();if(t-lastTap<300)camFocus(e);lastTap=t});
 cv.addEventListener('pointercancel',()=>{drag=null;inkCur=null});
 /* ---------- pen / S Pen drawing ---------- */
@@ -1747,13 +1764,13 @@ function tourGo(n){TOUR.step=n;$('sum').hidden=true;
         TOUR.a[Q.k]=k;setTimeout(()=>tourGo(n+1),160)});
       const nx=$('tBody').querySelector('.tNextQ');if(nx)nx.onclick=()=>{const a=TOUR.a[Q.k]||[];if(!a.length)return;setScene(SCN[a[0]]||'office',true);tourGo(n+1)};
       const bk=$('tBody').querySelector('.tBack');if(bk)bk.onclick=()=>tourGo(n-1)}
-    else{const R=tourPick(),t=R.best.t;S.i=R.best.i;S.cmp=-1;S.cmpOn=false;render();
+    else{$('tour').classList.remove('ls');const R=tourPick(),t=R.best.t;S.i=R.best.i;REC={m:MODE,i:R.best.i};const LO=lowerOf(R.best.i);S.cmp=-1;S.cmpOn=false;render();
       $('tBody').innerHTML='<h2>أنسب عدسة ليك</h2><div class="tRes"><span class="fl">'+['🇰🇷','🇯🇵','🇩🇪'][t.b]+'</span><b>'+full(t)+'</b><span class="st">'+'★'.repeat(tierStars(t))+'</span><small>'+desOf(t).ar+(adaptTxt(t)?' · التعوّد '+adaptTxt(t):'')+'</small></div>'+
         '<ul class="tWhy">'+R.why.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
         '<div class="tAct"><button id="tSee" class="go">🔬 شوفها من جوه</button><button id="tCard">🪪 كارتك</button></div>'+
-        (R.alt>=0?'<button class="tAlt" id="tAlt">⬆️ ولو حابب أعلى: '+full(LENSES[R.alt])+'</button>':'')+'<button class="tBack">↩ أعد الأسئلة</button>';
+        (R.alt>=0?'<button class="tAlt" id="tAlt">⬆️ ولو حابب أعلى: '+full(LENSES[R.alt])+'</button>':'')+(LO>=0?'<button class="tAlt" id="tLow" style="border-color:#ff8a3d!important;color:#ffb37a!important">⬇️ عاوز أوفر؟ شوف هتخسر إيه</button>':'')+'<button class="tBack">↩ أعد الأسئلة</button>';
       $('tSee').onclick=()=>tourGo(6);$('tCard').onclick=()=>tourGo(7);
-      if(R.alt>=0)$('tAlt').onclick=()=>{S.i=R.alt;render();tourGo(6)};
+      if(R.alt>=0)$('tAlt').onclick=()=>{S.i=R.alt;render();tourGo(6)};if(LO>=0)$('tLow').onclick=()=>lossShow(R.best.i,LO);
       $('tBody').querySelector('.tBack').onclick=()=>{TOUR.a={};tourGo(0)}}
     return}
   $('tour').hidden=true;$('tBar').hidden=false;$('tPrev').textContent='▶ النتيجة';
@@ -1765,6 +1782,57 @@ $('tourB').addEventListener('click',tourStart);
 $('tEnd').addEventListener('click',tourEnd);
 $('tNext').addEventListener('click',()=>{if(TOUR.step>=7)tourEnd();else tourGo(7)});
 $('tPrev').addEventListener('click',()=>tourGo(5));
+/* what the customer gives up by going below the recommended lens */
+const LOSS_L=[['💎','ضد الخدش',0,'خدوش بتبان مع الاستعمال'],['🔵','فلتر الضوء الأزرق',1,'ضوء الشاشات بيوصل لعينك أكتر'],['☀️','حماية UV',2,'أشعة الشمس بتعدّي لعينك'],['✨','مضاد الانعكاس',-1,'لمعة أكتر بالليل وقدام الشاشة'],['🌫️','ضد الضباب',3,'بتغبّش أكتر مع الحر والتكييف'],['🌪️','ضد التراب',4,'التراب بيتجمّع عليها أسرع'],['💧','ضد البصمات',5,'البصمات بتلزق وتنضيفها أصعب']];
+const lvOf=(t,k)=>k<0?(t.lv==='متقدمة جداً'?5:t.lv==='متقدمة'?4:3):(t.p||[])[k]||0;
+function wipesOf(t){return Math.max(1,[[3,3],[4,2],[5,3]].reduce((n,[k,v])=>{const l=lvOf(t,k);return n+(l<2?v:Math.round(v*(5-l)/4))},0))}
+function lowerOf(i){const T=LENSES[i],sm=LENSES.filter(x=>x.b===T.b),k=sm.indexOf(T);if(k>0)return LENSES.indexOf(sm[k-1]);let r=-1;LENSES.forEach((t,k)=>{if(t.pr<LENSES[i].pr&&(r<0||t.pr>LENSES[r].pr))r=k});return r}
+let REC=null;
+function lossItems(H,Lo){const o=[];
+  if(Lo.d<H.d)o.push(['🎯','تصميم '+DESIGNS[Lo.d].ar+' بدل '+DESIGNS[H.d].ar,isSV()?'الأطراف أقل وضوحاً':'الممر أضيق والجناب مشوّشة أكتر']);
+  const f=Math.round((H.field-Lo.field)/H.field*100);if(f>=5)o.push(['🔭','مجال الوضوح أضيق بحوالي '+f+'%',isSV()?'هتلف راسك أكتر عشان تشوف بوضوح':'هتلف راسك أكتر للجناب']);
+  LOSS_L.forEach(([ic,n,k,why])=>{const a=lvOf(H,k),b=lvOf(Lo,k);if(b>=a)return;o.push([ic,b<2?'هتخسر '+n:n+' أضعف',b<2?why:'قوتها '+b+' من 5 بدل '+a+' من 5'])});
+  const wh=wipesOf(H),wl=wipesOf(Lo);if(wl>wh)o.push(['🧻','مسحات أكتر: '+wl+' بدل '+wh+' في اليوم','تقريباً، مع الشبورة والتراب والبصمات']);
+  if(!isSV()&&Lo.adapt<H.adapt)o.push(['⏳','تعوّد أبطأ: '+adaptTxt(Lo)+' بدل '+adaptTxt(H),'تقريباً']);
+  if(/سنتين/.test(H.w)&&!/سنتين/.test(Lo.w))o.push(['🛡️','ضمان سنة بدل سنتين','على عيوب التصنيع']);
+  return o}
+function lossShow(hi,lo){const H=LENSES[hi],Lo=LENSES[lo],it=lossItems(H,Lo),df=H.pr-Lo.pr,yr=/سنتين/.test(H.w)?2:1,pd=df/(yr*365);
+  const pdT=pd<1?'أقل من ريال':'حوالي '+(Math.round(pd*10)/10)+' ريال';
+  $('tour').hidden=false;$('tour').classList.add('ls');$('tStep').textContent='⚖️ هتخسر إيه لو نزلت فئة';
+  $('tBody').innerHTML='<h2>قبل ما تختار الأوفر 👀</h2><p class="s">ده اللي هيقل لو نزلت من المرشّحة</p>'+
+    '<div class="lsPair"><div class="hi"><small>المرشّحة ليك</small><b>'+full(H)+'</b><span>'+H.pr+' ريال</span></div><i>◀</i><div class="lo"><small>الأوفر</small><b>'+full(Lo)+'</b><span>'+Lo.pr+' ريال</span></div></div>'+
+    '<ul class="lsList">'+(it.length?it.map(([i,b,s])=>'<li><i>'+i+'</i><div><b>'+b+'</b>'+(s?'<small>'+s+'</small>':'')+'</div></li>').join(''):'<li><i>👌</i><div><b>الفرق بسيط في الحماية</b></div></li>')+'</ul>'+
+    '<div class="lsDay">💡 الفرق '+df+' ريال، يعني '+pdT+' في اليوم على مدة الضمان</div>'+
+    '<div class="tAct"><button class="go" id="lsKeep">✓ خليني على المرشّحة</button><button id="lsLow">كمّل بالأوفر</button></div><p class="lsNote">محاكاة تقريبية وتوضيحية</p>';
+  const done=i=>{S.i=i;S.vb=LENSES[i].b;render();$('tour').classList.remove('ls');if(TOUR.on)tourGo(i===hi?5:6);else $('tour').hidden=true};
+  $('lsKeep').onclick=()=>done(hi);$('lsLow').onclick=()=>done(lo)}
+function lossTag(){const e=$('lossTag');if(!e)return;e.hidden=!(REC&&REC.m===MODE&&!TOUR.on&&LENSES[S.i]&&LENSES[REC.i]&&LENSES[S.i].pr<LENSES[REC.i].pr)}
+$('lossTag').addEventListener('click',()=>{if(REC)lossShow(REC.i,S.i)});
+$('tEnd').addEventListener('click',()=>$('tour').classList.remove('ls'));
+/* eye mode: the frame stays still and the customer moves only his eye inside the lens, feeling the clear corridor and the side swim */
+const EYE={on:false,x:0,y:0,lt:0};
+function eyeTo(e){const r=cv.getBoundingClientRect();let x,y;if(rot){x=e.clientY-r.top;y=r.right-e.clientX}else{x=e.clientX-r.left;y=e.clientY-r.top}
+  const P=PANELS.find(q=>x>=q.x0&&x<q.x0+q.w)||PANELS[0];if(!P)return 0;
+  const u=(x-P.ox)/P.sc-S.gx,v=(y-P.oy)/P.sc-S.gy,rx=LW()*K*.97,ry=LH()*K*.97,k=Math.pow(Math.abs(u)/rx,NP)+Math.pow(Math.abs(v)/ry,NP),f=k>1?Math.pow(k,-1/NP):1;
+  const nx=u*f,ny=v*f,d=Math.hypot(nx-EYE.x,ny-EYE.y);EYE.x=nx;EYE.y=ny;return d}
+function eyeInfo(){const T=EYE.x>0&&S.cmp>=0&&!S.peek?LENSES[S.cmp]:LENSES[S.i],x=EYE.x/K,y=-EYE.y/K-3;
+  const d=isSV()?Math.hypot(x,(y+3)/.85)-T.rc*rxNarrow(T):Math.abs(x)-halfW(T,y);return {T,d,y}}
+function eyeSwim(dist){const I=eyeInfo(),dk=[1,.72,.5,.31][I.T.d]||.5,blur=clamp(I.d/4,0,1),s=(isSV()?blur*.6:.25+blur)*dk;
+  SWIM.a=Math.max(SWIM.a,clamp(s*Math.min(1,dist/1.5)*1.8,0,1.8));SWIM.ph+=dist*.5;if(!EYE.lt){EYE.lt=1;requestAnimationFrame(eyeTick)}}
+function eyeTick(){if(!EYE.on||DEMO){EYE.lt=0;return}SWIM.a*=.9;SWIM.ph+=.22;if(SWIM.a<.01)SWIM.a=0;if(SRC!=='live')draw();if(SWIM.a>0)requestAnimationFrame(eyeTick);else EYE.lt=0}
+function eyeDraw(){if(!EYE.on||S.noLens)return;const I=eyeInfo(),inL=true;
+  const lab=I.d<=0?(isSV()?'✅ واضح':'✅ واضح · '+(I.y>ZF()?'بعيد':I.y>ZN()?'متوسط':'قريب')):I.d<2.5?'〰️ تشويش خفيف':(isSV()?'〰️ طرف العدسة: تشويش':'〰️ جناب العدسة: تشويش وتمايل');
+  const col=I.d<=0?'#2ecc71':I.d<2.5?'#ffd23f':'#ff7a59';
+  PANELS.forEach(P=>{let ex=(P.ox+(S.gx+EYE.x)*P.sc)*dpr,ey=(P.oy+(S.gy+EYE.y)*P.sc)*dpr,r=Math.max(9*P.sc,26)*dpr;
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(P.x0*dpr,0,P.w*dpr,cv.height);ctx.clip();
+    const g=ctx.createRadialGradient(ex,ey,r*.55,ex,ey,r*2.2);g.addColorStop(0,'rgba(5,8,20,0)');g.addColorStop(1,'rgba(5,8,20,.42)');ctx.fillStyle=g;ctx.fillRect(P.x0*dpr,0,P.w*dpr,cv.height);
+    ctx.lineWidth=2.5*dpr;ctx.strokeStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.arc(ex,ey,r*.55,0,7);ctx.stroke();
+    ctx.lineWidth=1.6*dpr;ctx.strokeStyle=col;ctx.stroke();ctx.fillStyle=col;ctx.beginPath();ctx.arc(ex,ey,1.8*dpr,0,7);ctx.fill();
+    ctx.font='700 '+(13*dpr)+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
+    const w=ctx.measureText(lab).width+18*dpr;let ty=ey+r*.55+16*dpr;if(ty>cv.height-16*dpr)ty=ey-r*.55-16*dpr;ex=clamp(ex,P.x0*dpr+w/2+6*dpr,(P.x0+P.w)*dpr-w/2-6*dpr);ctx.fillStyle='rgba(13,20,48,.88)';ctx.beginPath();ctx.roundRect?ctx.roundRect(ex-w/2,ty-12*dpr,w,24*dpr,12*dpr):ctx.rect(ex-w/2,ty-12*dpr,w,24*dpr);ctx.fill();
+    ctx.fillStyle=col;ctx.fillText(lab,ex,ty+dpr);ctx.restore()})}
+function eyeSet(on){EYE.on=on;$('eyeB').setAttribute('aria-pressed',on);$('eyeB').textContent=on?'👁️ عينك بتتحرك':'👁️ حرّك عينك';if(on){EYE.x=0;EYE.y=-1.5*K}else SWIM.a=0;$('hint').style.display='none';draw()}
+$('eyeB').addEventListener('click',()=>eyeSet(!EYE.on));
 /* premium mode (experimental) */
 var PREM=false;try{PREM=localStorage.getItem('premium')==='1'}catch(_){}
 function premUi(){document.body.classList.toggle('prem',PREM);$('premB').setAttribute('aria-pressed',PREM)}
@@ -1878,8 +1946,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=129;
-const NOTE='صلّحنا ملء الشاشة وهو بريميوم مفعّل|شريط اعرف أنسب عدسة بيختفي لما تقفل الكارت أو تفتح ملء الشاشة';
+const VER=130;
+const NOTE='جديد: لو العميل اختار أقل من المرشّحة يظهرله هيخسر إيه بالظبط|زرار حرّك عينك: العدسة ثابتة والعميل يحرّك عينه ويحس بالتمايل في الجناب';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
