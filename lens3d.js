@@ -56,13 +56,13 @@ function svModel(di) {
 
 /* coating layers, from the lens surface outward */
 export const LAYERS = [
-  { k: 'hard', warn: 'خدوش',  ic: '💎', ar: 'ضد الخدش',          p: 0, col: 0xd6def7, off: 'من غيرها: خدوش بتبان مع الاستعمال وبتشوّش الرؤية' },
-  { k: 'blue', warn: 'ضوء أزرق بيدخل عينك',  ic: '🔵', ar: 'فلتر الضوء الأزرق',  p: 1, col: 0x5c9dff, off: 'من غيره: ضوء الشاشات الأزرق بيوصل لعينك ويتعبها' },
-  { k: 'uv', warn: 'أشعة UV بتوصل لعينك',    ic: '☀️', ar: 'حماية UV',          p: 2, col: 0xb48cff, off: 'من غيرها: أشعة الشمس فوق البنفسجية بتعدّي لعينك' },
-  { k: 'ar', warn: 'لمعة وانعكاسات',    ic: '✨', ar: 'مضاد الانعكاس',      p: -1, col: 0x63f0a8, off: 'من غيره: لمعة وانعكاسات بتتعب العين، خصوصاً بالليل وقدام الشاشة' },
-  { k: 'fog', warn: 'غبشة',   ic: '🌫️', ar: 'ضد الضباب',         p: 3, col: 0xeaf4ff, off: 'من غيرها: العدسة بتغبّش لما تخرج من التكييف للحر' },
-  { k: 'dust', warn: 'تراب',  ic: '🌪️', ar: 'ضد التراب',         p: 4, col: 0xffd59a, off: 'من غيرها: التراب بيلزق في العدسة' },
-  { k: 'clean', warn: 'بقع وبصمات', ic: '💧', ar: 'ضد البصمات والمية',  p: 5, col: 0x7fe3ff, off: 'من غيرها: بصمات وبقع مية بتفضل على العدسة' },
+  { k: 'hard', sh: 'ضد الخدش', warn: 'خدوش',  ic: '💎', ar: 'ضد الخدش',          p: 0, col: 0xd6def7, off: 'من غيرها: خدوش بتبان مع الاستعمال وبتشوّش الرؤية' },
+  { k: 'blue', sh: 'فلتر الأزرق', warn: 'ضوء أزرق بيدخل عينك',  ic: '🔵', ar: 'فلتر الضوء الأزرق',  p: 1, col: 0x5c9dff, off: 'من غيره: ضوء الشاشات الأزرق بيوصل لعينك ويتعبها' },
+  { k: 'uv', sh: 'حماية UV', warn: 'أشعة UV بتوصل لعينك',    ic: '☀️', ar: 'حماية UV',          p: 2, col: 0xb48cff, off: 'من غيرها: أشعة الشمس فوق البنفسجية بتعدّي لعينك' },
+  { k: 'ar', sh: 'ضد الانعكاس', warn: 'لمعة وانعكاسات',    ic: '✨', ar: 'مضاد الانعكاس',      p: -1, col: 0x63f0a8, off: 'من غيره: لمعة وانعكاسات بتتعب العين، خصوصاً بالليل وقدام الشاشة' },
+  { k: 'fog', sh: 'ضد الضباب', warn: 'غبشة',   ic: '🌫️', ar: 'ضد الضباب',         p: 3, col: 0xeaf4ff, off: 'من غيرها: العدسة بتغبّش لما تخرج من التكييف للحر' },
+  { k: 'dust', sh: 'ضد التراب', warn: 'تراب',  ic: '🌪️', ar: 'ضد التراب',         p: 4, col: 0xffd59a, off: 'من غيرها: التراب بيلزق في العدسة' },
+  { k: 'clean', sh: 'ضد البصمات', warn: 'بقع وبصمات', ic: '💧', ar: 'ضد البصمات والمية',  p: 5, col: 0x7fe3ff, off: 'من غيرها: بصمات وبقع مية بتفضل على العدسة' },
 ];
 const DESIGN_OFF = 'من غير التصميم ده: عدسة بتصميم عادي، والجناب أضيق ومشوّشة أكتر';
 const DESIGN_OFF_SV = 'من غير التصميم ده: عدسة سفريك عادية، الوضوح في النص بس والأطراف مشوّشة';
@@ -207,10 +207,10 @@ function refreshLens() {
   loadDesign(di, g => { if (shownDesign() !== di) return; lensHolder.clear(); lensHolder.add(g); lensFront = g.userData.front || 0.003; });
 }
 function chips() {
-  const t = T(), html = ['<button data-k="design" class="' + (st.design ? 'on' : '') + '"><b>🎯 ' + API.desName(t) + '</b><small>' + '★'.repeat(Math.min(5, designOf(t) + (API.sv() ? 2 : 1))) + '</small></button>'];
+  const t = T(), html = ['<button data-k="design" class="' + (st.design ? 'on' : '') + '"><b>🎯 ' + API.desName(t).replace('تصميم ', '') + '</b><small>' + '★'.repeat(Math.min(5, designOf(t) + (API.sv() ? 2 : 1))) + '</small></button>'];
   ['hard', 'ar', 'blue', 'uv', 'fog', 'dust', 'clean'].map(k => LAYERS.find(L => L.k === k)).forEach(L => {
     const lv = levelOf(t, L), has = lv >= 2;
-    html.push('<button data-k="' + L.k + '" class="' + (!has ? 'no' : st[L.k] ? 'on' : '') + '"' + (has ? '' : ' disabled') + '><b>' + L.ic + ' ' + L.ar + '</b><small>' +
+    html.push('<button data-k="' + L.k + '" class="' + (!has ? 'no' : st[L.k] ? 'on' : '') + '"' + (has ? '' : ' disabled') + '><b>' + L.ic + ' ' + L.sh + '</b><small>' +
       (has ? '★'.repeat(lv) : 'مش موجودة') + '</small></button>');
   });
   $('l3Chips').innerHTML = html.join('');
