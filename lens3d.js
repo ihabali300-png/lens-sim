@@ -482,7 +482,7 @@ function preview() {
     x.fillStyle = '#0d1430'; x.font = '700 ' + (13 * dpr) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⇆', sx, H2 / 2 + dpr);
   }
   const warn = LAYERS.filter(L => I(L.k) > 0.5).map(L => L.ic + ' ' + L.warn).join('|');
-  const D = dayState(), dt = '🕘 ' + clock(D.p) + ' · 🧻 ' + D.done + ' من ' + D.N + (D.N === 1 ? ' مسحة' : ' مسحات') + ' النهارده';
+  const D = dayState(), dt = '🧻 ' + D.done + ' من ' + D.N + (D.N === 1 ? ' مسحة' : ' مسحات') + ' النهارده';
   if (dt !== lastDay) { lastDay = dt; $('l3Day').textContent = dt; }
   if (warn !== lastWarn) { lastWarn = warn; const ws = warn ? warn.split('|') : []; $('l3Warn').className = ws.length > 1 ? 'many' : ''; $('l3Warn').innerHTML = ws.map(w => '<span>⚠️ ' + w + '</span>').join(''); }
 }
