@@ -417,7 +417,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v98</div>
+  <div id="ver">v99</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -505,7 +505,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 98 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 99 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -845,7 +845,7 @@ let SRC='scene',vid=null,stream=null,raf=0,lastImg=null;window.__srcReady=1;
 /* ---------- AI depth for live camera and photos (Depth Anything V2, runs on the phone) ---------- */
 const DEP={st:'idle',pipe:null,RI:null,busy:false,ok:false,w:0,h:0,ch:1,data:null,lo:0,hi:255};
 const dcv=mk(256,144);
-const depOn=()=>S.rxOn&&(SRC==='live'||SRC==='photo');
+const depOn=()=>S.rxOn&&(SRC==='live'||SRC==='photo')&&!(window.photoScene&&SDI);
 function depMsg(t){const e=$('depTag');if(!e)return;e.textContent=t||'';e.classList.toggle('on',!!t)}
 function fillQ(){
   if(SRC==='scene')return;
@@ -888,11 +888,12 @@ function blurChain(){
 function coverInto(el,w,h,turn){
   const c=sharp.getContext('2d');c.setTransform(1,0,0,1,0,0);
   if(SRC==='live'&&el===vid){if(AL.n++%12===0)autoLevels();if(AL.ok)c.filter='url(#alF) saturate(1.08)'}
-  const W=sharp.width,ew=turn?h:w,eh=turn?w:h,s=Math.max(W/ew,sharp.height/eh)*(ew>eh?(SRC==='live'?1.15:1.35):1); /* landscape frames get the same comfortable zoom as portrait ones */
+  const W=sharp.width,ew=turn?h:w,eh=turn?w:h,s=Math.max(W/ew,sharp.height/eh)*(ew>eh?(SRC==='live'?1.15:(window.photoScene&&el===lastImg?1:1.35)):1); /* landscape frames get the same comfortable zoom as portrait ones */
   if(turn){ /* screen is locked upright but the view is turned sideways: turn the camera frame to match */
     c.save();c.translate(W/2,sharp.height/2);c.rotate(-Math.PI/2);c.drawImage(el,-w*s/2,-h*s/2,w*s,h*s);c.restore();
   } else c.drawImage(el,(W-w*s)/2,(sharp.height-h*s)/2,w*s,h*s);
   c.filter='none';
+  if(window.photoScene&&el===lastImg&&SDI)sceneDepthApply(s,w,h);
   blurChain();
 }
 /* camera controls: focus always continuous; with a smart (tinted) lens on, exposure and white balance are held still
@@ -950,18 +951,23 @@ $('live').addEventListener('click',async()=>{
 });
 $('photo').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
-  const img=new Image();img.onload=()=>{stopLive();SRC='photo';photoScene=null;srcRes();syncSrc();lastImg=img;coverInto(img,img.naturalWidth,img.naturalHeight);msg('');depKick(true);draw()};
+  const img=new Image();img.onload=()=>{stopLive();SRC='photo';photoScene=null;SDI=null;srcRes();syncSrc();lastImg=img;coverInto(img,img.naturalWidth,img.naturalHeight);msg('');depKick(true);draw()};
   img.onerror=()=>msg('الصورة دي مش راضية تفتح، جرّب صورة تانية.');
   img.src=URL.createObjectURL(f);e.target.value='';
 });
 function syncSrc(){document.querySelectorAll('#scn button[data-s]').forEach(b=>b.setAttribute('aria-pressed',(SRC==='scene'||(SRC==='photo'&&photoScene))&&b.dataset.s===S.scene));$('live').setAttribute('aria-pressed',SRC==='live')}
 /* premium mode: ready-made scenes are real photos, run through the photo pipeline */
-let photoScene=null;
+var photoScene=null,SDI=null;
+/* ready-made depth map of the scene photo (bright = near), cropped exactly like the photo */
+function sceneDepthApply(s,w,h){const W=Math.round(sharp.width/4),H=Math.round(sharp.height/4),k=s/4;
+  dcv.width=W;dcv.height=H;const c=dcv.getContext('2d',{willReadFrequently:true});c.clearRect(0,0,W,H);
+  c.drawImage(SDI,(W-w*k)/2,(H-h*k)/2,w*k,h*k);const id=c.getImageData(0,0,W,H);
+  DEP.w=W;DEP.h=H;DEP.ch=4;DEP.data=id.data;DEP.lo=0;DEP.hi=255;DEP.ok=true;DEP.v=(DEP.v||0)+1;fillQ()}
 function setScene(k){
-  if(typeof PREM!=='undefined'&&PREM){const img=new Image();img.onload=()=>{stopLive();SRC='photo';photoScene=k;S.scene=k;srcRes();lastImg=img;coverInto(img,img.naturalWidth,img.naturalHeight);syncSrc();msg('');depKick(true);draw();if(typeof tintRun==='function')tintRun()};
-    img.onerror=()=>{PREM_FALLBACK(k)};img.src='scenes/'+k+'.jpg';return}
+  if(typeof PREM!=='undefined'&&PREM){const img=new Image(),dm=new Image();let n=0;const go=()=>{if(++n<2)return;stopLive();SRC='photo';photoScene=k;S.scene=k;SDI=dm.naturalWidth?dm:null;srcRes();lastImg=img;if(!SDI)depKick(true);coverInto(img,img.naturalWidth,img.naturalHeight);syncSrc();msg('');draw();if(typeof tintRun==='function')tintRun()};
+    img.onload=go;dm.onload=go;dm.onerror=go;img.onerror=()=>{PREM_FALLBACK(k)};dm.src='scenes/'+k+'_depth.png';img.src='scenes/'+k+'.jpg';return}
   PREM_FALLBACK(k)}
-function PREM_FALLBACK(k){photoScene=null;stopLive();SRC='scene';srcRes();S.scene=k;buildQ();paintScene();msg('');syncSrc();draw();if(typeof tintRun==='function')tintRun()}
+function PREM_FALLBACK(k){photoScene=null;SDI=null;stopLive();SRC='scene';srcRes();S.scene=k;buildQ();paintScene();msg('');syncSrc();draw();if(typeof tintRun==='function')tintRun()}
 $('scn').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)setScene(b.dataset.s)});
 $('fsScene').addEventListener('click',()=>{const L=['office','car','home','door'];setScene(L[(L.indexOf(S.scene)+1)%4])});
 
@@ -1734,8 +1740,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=98;
-const NOTE='✨ بريميوم: المشاهد بقت صور حقيقية للمكتب والعربية والبيت وجوه وبرّه|اقفل بريميوم ترجع الرسومات العادية';
+const VER=99;
+const NOTE='✨ بريميوم: كل صورة حقيقية ليها خريطة عمق جاهزة، فالبعيد والقريب بقوا مظبوطين في البروجرسيف|الصورة بتظهر كاملة من غير قص زيادة';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();

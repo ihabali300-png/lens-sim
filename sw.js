@@ -1,5 +1,5 @@
 /* offline support: keeps the app, the 3D viewer and its models on the phone */
-const CACHE = 'ivl-offline-v2';
+const CACHE = 'ivl-offline-v3';
 const CORE = [
   './', 'index.html', 'lens3d.js', 'depth-worker.js', 'manifest.json', 'icon-512.png',
   'vendor/three/three.module.min.js',
@@ -9,6 +9,7 @@ const CORE = [
   'models/G1_Hard_Classic.glb', 'models/G2_Soft_Multi.glb', 'models/G3_Freeform_Back.glb',
   'models/G4_Digital_Individual.glb', 'models/G5_Binocular_Personal.glb',
   'scenes/office.jpg', 'scenes/car.jpg', 'scenes/home.jpg', 'scenes/door.jpg',
+  'scenes/office_depth.png', 'scenes/car_depth.png', 'scenes/home_depth.png', 'scenes/door_depth.png',
 ];
 
 self.addEventListener('install', e => {
