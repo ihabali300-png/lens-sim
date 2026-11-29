@@ -281,7 +281,7 @@ function wireSplit() {
   c.addEventListener('pointermove', e => { if (down) dragSplit(e); });
   c.addEventListener('pointerup', () => { down = false; });
 }
-export function toggleExplode() { userMoved = false; explodeTo = explodeTo ? 0 : 1; $('l3Exp').textContent = explodeTo ? '🧩 ركّب الطبقات' : '🧩 فكّ الطبقات'; }
+export function toggleExplode() { userMoved = false; explodeTo = explodeTo ? 0 : 1; document.body.classList.toggle('l3x', !!explodeTo); $('l3Exp').textContent = explodeTo ? '🧩 ركّب الطبقات' : '🧩 فكّ الطبقات'; }
 
 /* straight-on view when assembled; turned about 55° to the side when the layers come apart */
 function viewDir(e) { const a = e * 90 * Math.PI / 180; return new THREE.Vector3(-Math.sin(a), 0.06 * (1 - e) + e * 0.03, Math.cos(a)).normalize(); }
