@@ -311,7 +311,7 @@ function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) /
 const CYC = { fog: 1, dust: 1, clean: 1 }, DAY = 45;
 let dayT0 = performance.now();
 function wipesPerDay() {
-  const t = T(), base = { fog: 6, dust: 5, clean: 5 };
+  const t = T(), base = { fog: 3, dust: 2, clean: 3 };
   let n = 0;
   for (const k in base) { const L = LAYERS.find(l => l.k === k), lv = levelOf(t, L);
     n += lv < 2 || !st[k] ? base[k] : Math.max(0, Math.round(base[k] * (5 - lv) / 4)); }
@@ -482,7 +482,7 @@ function preview() {
     x.fillStyle = '#0d1430'; x.font = '700 ' + (13 * dpr) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⇆', sx, H2 / 2 + dpr);
   }
   const warn = LAYERS.filter(L => I(L.k) > 0.5).map(L => L.ic + ' ' + L.warn).join('|');
-  const D = dayState(), dt = '🧻 ' + D.done + ' من ' + D.N + (D.N === 1 ? ' مسحة' : ' مسحات') + ' النهارده';
+  const D = dayState(), dt = '🧻 ' + (D.N === 1 ? 'مسحة واحدة' : D.N === 2 ? 'مسحتين' : D.N + (D.N <= 10 ? ' مسحات' : ' مسحة')) + ' في اليوم تقريباً';
   if (dt !== lastDay) { lastDay = dt; $('l3Day').textContent = dt; }
   if (warn !== lastWarn) { lastWarn = warn; const ws = warn ? warn.split('|') : []; $('l3Warn').className = ws.length > 1 ? 'many' : ''; $('l3Warn').innerHTML = ws.map(w => '<span>⚠️ ' + w + '</span>').join(''); }
 }
