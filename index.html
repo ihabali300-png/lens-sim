@@ -126,8 +126,8 @@ body.g3dOn #inkbar,body.g3dOn #updB{display:none!important}
 #l3Warn.many{gap:3px;left:auto;max-width:72%;flex-direction:column;align-items:flex-start}
 #l3Warn.many span{font-size:9px;padding:1px 6px;border-radius:6px;background:rgba(200,40,40,.78)}
 #l3Prev{display:block;width:100%;height:100%}
-.l3PrevT{position:absolute;top:6px;right:8px;font-size:11px;font-weight:700;background:rgba(13,20,48,.75);padding:2px 8px;border-radius:8px}
-#l3Day{position:absolute;top:34px;right:8px;font-size:10.5px;font-weight:700;color:#fff;background:rgba(13,20,48,.78);border:1px solid rgba(232,196,106,.5);padding:2px 8px;border-radius:9px;pointer-events:none}
+.l3PrevT{font-size:11px;font-weight:700;color:#dce4fb;margin:0 2px 3px;text-align:right}
+#l3Day{position:absolute;top:6px;right:6px;font-size:9px;font-weight:600;color:#fff;background:rgba(13,20,48,.6);padding:1px 6px;border-radius:7px;pointer-events:none}
 #l3Scn{display:flex;gap:4px;margin:0 0 5px;overflow-x:auto;scrollbar-width:none}#l3Scn::-webkit-scrollbar{display:none}
 #l3Scn button{flex:1 0 auto;padding:4px 8px!important;font-size:11px!important;border-radius:14px!important;white-space:nowrap}
 #l3Scn button[aria-pressed=true]{background:var(--accent);color:#231a04;border-color:var(--accent)}
@@ -353,7 +353,8 @@ body.fs.split .peek{display:none}
   <div id="g3dView"><div id="l3Labels"></div><div id="g3dLoad" hidden>⏳ بيتحمّل <span id="g3dPct">0%</span></div><div id="g3dErr" hidden>⚠️ الموديل ماتحمّلش، اتأكد من النت وجرّب تاني</div><button id="l3Exp">🧩 فكّ الطبقات</button><div id="g3dTip">☝️ لف بصباع · ✌️ حرّك وكبّر بصباعين</div></div>
   <div class="g3dKey"><span><i style="background:#8cc8ff"></i>رؤية واضحة</span><span><i style="background:#ffd21a"></i>تشويش خفيف</span><span><i style="background:#f01a1a"></i>تشويش عالي</span></div>
   <div id="l3Scn"><button data-k="office">💼 مكتب</button><button data-k="car">🚗 سواقة</button><button data-k="home">🏠 بيت</button><button data-k="door">🚪 جوه وبرّه</button><button data-k="live">🎥 كاميرا</button></div>
-  <div class="l3PrevBox"><canvas id="l3Prev"></canvas><span class="l3PrevT">👁️ اللي هتشوفه من العدسة</span><button id="l3Split">⇆ قبل وبعد</button><div id="l3Sides" hidden><span class="a">✓ عدستك</span><span class="b">عدسة عادية</span></div><div id="l3Warn"></div><div id="l3Day"></div></div>
+  <div class="l3PrevT">👁️ اللي هتشوفه من العدسة</div>
+  <div class="l3PrevBox"><canvas id="l3Prev"></canvas><button id="l3Split">⇆ قبل وبعد</button><div id="l3Sides" hidden><span class="a">✓ عدستك</span><span class="b">عدسة عادية</span></div><div id="l3Warn"></div><div id="l3Day"></div></div>
   <p id="l3Cap"></p>
   <div id="l3Chips"></div>
   <div class="g3dStats"><div><small>مساحة الوضوح</small><b id="g3dC">–</b></div><div><small>طبقات الحماية</small><b id="g3dL">–</b></div><div><small>الضمان</small><b id="g3dA">–</b></div></div>
@@ -422,7 +423,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v104</div>
+  <div id="ver">v105</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -510,7 +511,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 104 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 105 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1751,8 +1752,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=104;
-const NOTE='عدستك من جوه: عدد المسحات بقى رقم واحد واقعي في اليوم، من غير عدّاد';
+const VER=105;
+const NOTE='عدستك من جوه: عنوان الصورة بقى فوقها، وعدد المسحات أصغر وأخف';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
