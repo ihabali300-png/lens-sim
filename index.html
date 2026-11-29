@@ -300,7 +300,7 @@ body.fs.split .peek{display:none}
 #camMsg{background:var(--panel);border-inline-start:4px solid var(--accent);border-radius:8px;padding:8px 10px}
 @media (prefers-reduced-motion:reduce){.meter .fill{transition:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="alF" color-interpolation-filters="sRGB"><feColorMatrix id="alM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
@@ -380,7 +380,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v95</div>
+  <div id="ver">v96</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -468,7 +468,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 95 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 96 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1319,7 +1319,7 @@ $('fsGo').addEventListener('click',enterFs);
 let instEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('inst').hidden=false});
 $('inst').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('inst').hidden=true});
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.self===window.top)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(_){}
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.self===window.top)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(_){}
 window.addEventListener('appinstalled',()=>{$('inst').hidden=true});
 $('fsExit').addEventListener('click',exitFs);
 const isApp=()=>window.matchMedia&&(matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches);
@@ -1681,15 +1681,15 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=95;
-const NOTE='السنجل فيجن: الدايرة المتقطعة بقت أبيض وكحلي بالتبادل، فبتبان على أي خلفية وهي لسه رفيعة';
+const VER=96;
+const NOTE='التطبيق بقى بيشتغل من غير نت، ومعاه عدستك من جوه 3D|افتحه مرة وانت على النت عشان يتحفظ على الموبايل';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
 (function(){
  let NEW=0,shown=0;const B=$('updB'),T=$('updT');
  function go(v){B.classList.add('spin');const done=()=>location.replace(location.pathname+'?v='+(v||Date.now())+location.hash);
-  try{Promise.all([caches&&caches.keys?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):0,navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations().then(r=>Promise.all(r.map(x=>x.update()))):0]).then(done,done)}catch(_){done()}}
+  try{Promise.all([navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations().then(r=>Promise.all(r.map(x=>x.update()))):0]).then(done,done)}catch(_){done()}}
  function chk(manual){if(location.protocol!=='https:'){if(manual)toast('أنت على آخر نسخة (v'+VER+') ✅',0);return}
   if(manual)B.classList.add('spin');
   fetch(location.pathname+'?ts='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{B.classList.remove('spin');const m=t.match(/const VER=(\d+)/),nm=t.match(/const NOTE='([^']*)'/);
