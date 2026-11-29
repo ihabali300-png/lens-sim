@@ -278,7 +278,7 @@ function frame(now) {
 }
 
 /* ---------- "what you see" preview with the effects of missing layers ---------- */
-const PC = document.createElement('canvas'), TMP = document.createElement('canvas'), BL = document.createElement('canvas');
+const PC = document.createElement('canvas'), TMP = document.createElement('canvas'), BL = document.createElement('canvas'), MK = document.createElement('canvas');
 let specks = null;
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function preview() {
@@ -318,12 +318,32 @@ function preview() {
       x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, W2, H2);
     });
   }
-  /* blue light missing: harsh blue glow on bright areas (screens, lamps) */
+  /* blue light missing: blue light coming out of the screens */
   const bl = I('blue');
   if (bl > 0.05) {
-    x.globalAlpha = 0.55 * bl; x.globalCompositeOperation = 'color'; x.fillStyle = '#2f6bff'; x.fillRect(0, 0, W2, H2);
-    x.globalAlpha = 0.45 * bl; x.globalCompositeOperation = 'screen'; x.filter = 'blur(' + (6 * dpr) + 'px)'; x.drawImage(cv, 0, 0); x.filter = 'none';
-    x.globalAlpha = 0.25 * bl; x.fillStyle = '#4f86ff'; x.fillRect(0, 0, W2, H2); x.globalCompositeOperation = 'source-over';
+    const sc0 = API.screens(), dx0 = (W2 - dw) / 2, dy0 = (H2 - dh) / 2;
+    x.globalCompositeOperation = 'screen';
+    if (sc0) sc0.forEach(([u, v, w0, h0]) => {
+      const rx = dx0 + u * dw, ry = dy0 + v * dh, rw = w0 * dw, rh = h0 * dh, cx = rx + rw / 2, cy = ry + rh / 2, R0 = Math.max(rw, rh);
+      const g = x.createRadialGradient(cx, cy, R0 * 0.2, cx, cy, R0 * 1.15);
+      g.addColorStop(0, 'rgba(70,130,255,' + 0.75 * bl + ')'); g.addColorStop(1, 'rgba(70,130,255,0)');
+      x.globalAlpha = 1; x.fillStyle = g; x.fillRect(cx - R0 * 1.2, cy - R0 * 1.2, R0 * 2.4, R0 * 2.4);
+      x.globalAlpha = 0.55 * bl; x.fillStyle = '#3f7dff'; x.fillRect(rx, ry, rw, rh);
+      /* rays leaving the screen toward the eye */
+      x.globalAlpha = 0.45 * bl; x.strokeStyle = '#7fb0ff'; x.lineWidth = 1.5 * dpr;
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + performance.now() / 4000;
+        x.beginPath(); x.moveTo(cx + Math.cos(a) * rw * 0.45, cy + Math.sin(a) * rh * 0.45); x.lineTo(cx + Math.cos(a) * R0 * 1.05, cy + Math.sin(a) * R0 * 0.8); x.stroke(); }
+    });
+    else { /* live camera: glow only the brightest spots (screens, lamps) */
+      const m = MK.getContext('2d', { willReadFrequently: true }); MK.width = 96; MK.height = 54;
+      m.drawImage(cv, 0, 0, 96, 54); const d = m.getImageData(0, 0, 96, 54);
+      for (let k = 0; k < d.data.length; k += 4) { const l = (0.3 * d.data[k] + 0.59 * d.data[k + 1] + 0.11 * d.data[k + 2]) / 255, a = Math.min(1, Math.max(0, (l - 0.78) / 0.15));
+        d.data[k] = 60; d.data[k + 1] = 125; d.data[k + 2] = 255; d.data[k + 3] = a * 255; }
+      m.putImageData(d, 0, 0);
+      x.globalAlpha = 0.9 * bl; x.filter = 'blur(' + (5 * dpr) + 'px)'; x.drawImage(MK, 0, 0, W2, H2); x.filter = 'none';
+      x.globalAlpha = 0.5 * bl; x.drawImage(MK, 0, 0, W2, H2);
+    }
+    x.globalCompositeOperation = 'source-over';
   }
   /* UV missing: UV is invisible, so it is drawn as violet rays reaching the eye */
   const uv = I('uv');
@@ -343,13 +363,17 @@ function preview() {
     g.addColorStop(0, 'rgba(235,242,250,' + 0.18 * fg + ')'); g.addColorStop(1, 'rgba(235,242,250,' + 0.55 * fg + ')');
     x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, W2, H2); }
   /* scratches, dust, smudges and drops */
-  specks = specks || (() => { const r = rnd(7), o = { sc: [], du: [], sm: [] };
-    for (let k = 0; k < 14; k++) o.sc.push([r(), r(), (r() - 0.5) * 0.5, (r() - 0.5) * 0.25]);
+  specks = specks || (() => { const r = rnd(7), o = { sc: [], du: [], sm: [], sw: [] };
+    for (let gy = 0; gy < 5; gy++) for (let gx = 0; gx < 8; gx++) o.sc.push([(gx + r()) / 8, (gy + r()) / 5, (r() - 0.5) * (0.12 + r() * 0.3), (r() - 0.5) * (0.08 + r() * 0.2), r()]);
+    for (let k = 0; k < 6; k++) o.sw.push([0.1 + r() * 0.8, 0.15 + r() * 0.7, 0.05 + r() * 0.08, r() * 6]);
     for (let k = 0; k < 40; k++) o.du.push([r(), r(), r()]);
     for (let k = 0; k < 6; k++) o.sm.push([r(), r(), 0.035 + r() * 0.05, r()]); return o; })();
   const sc = I('hard');
   if (sc > 0.05) { x.globalAlpha = 0.45 * sc; x.strokeStyle = '#fff'; x.lineWidth = 1 * dpr;
-    specks.sc.forEach(([u, v, a, b]) => { x.beginPath(); x.moveTo(u * W2, v * H2); x.quadraticCurveTo((u + a / 2) * W2, (v + b / 2 + 0.03) * H2, (u + a) * W2, (v + b) * H2); x.stroke(); }); }
+    specks.sc.forEach(([u, v, a, b, q]) => { x.globalAlpha = (0.3 + 0.35 * q) * sc; x.lineWidth = (q > 0.7 ? 1.4 : 0.8) * dpr;
+      x.beginPath(); x.moveTo((u - a / 2) * W2, (v - b / 2) * H2); x.quadraticCurveTo(u * W2, (v + 0.02) * H2, (u + a / 2) * W2, (v + b / 2) * H2); x.stroke(); });
+    specks.sw.forEach(([u, v, r0, a0]) => { x.globalAlpha = 0.3 * sc; x.lineWidth = 0.7 * dpr;
+      for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(u * W2, v * H2, (r0 + k * 0.012) * W2, a0 + k, a0 + k + 1.6); x.stroke(); } }); }
   const du = I('dust');
   if (du > 0.05) { x.fillStyle = '#5b5145'; specks.du.forEach(([u, v, r0]) => { x.globalAlpha = 0.4 * du; x.beginPath(); x.arc(u * W2, v * H2, (0.5 + r0 * 1.2) * dpr, 0, 7); x.fill(); }); }
   const cl = I('clean');
