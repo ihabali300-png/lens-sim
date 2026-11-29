@@ -394,15 +394,12 @@ function paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, C, TZ) {
     const sc0 = API.screens(), dx0 = (W2 - dw) / 2, dy0 = (H2 - dh) / 2;
     x.globalCompositeOperation = 'screen';
     if (sc0) sc0.forEach(([u, v, w0, h0]) => {
-      const rx = dx0 + u * dw, ry = dy0 + v * dh, rw = w0 * dw, rh = h0 * dh, cx = rx + rw / 2, cy = ry + rh / 2, R0 = Math.max(rw, rh);
-      const g = x.createRadialGradient(cx, cy, R0 * 0.2, cx, cy, R0 * 1.15);
-      g.addColorStop(0, 'rgba(70,130,255,' + 0.75 * bl + ')'); g.addColorStop(1, 'rgba(70,130,255,0)');
-      x.globalAlpha = 1; x.fillStyle = g; x.fillRect(cx - R0 * 1.2, cy - R0 * 1.2, R0 * 2.4, R0 * 2.4);
-      x.globalAlpha = 0.55 * bl; x.fillStyle = '#3f7dff'; x.fillRect(rx, ry, rw, rh);
-      /* rays leaving the screen toward the eye */
-      x.globalAlpha = 0.45 * bl; x.strokeStyle = '#7fb0ff'; x.lineWidth = 1.5 * dpr;
-      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + performance.now() / 4000;
-        x.beginPath(); x.moveTo(cx + Math.cos(a) * rw * 0.45, cy + Math.sin(a) * rh * 0.45); x.lineTo(cx + Math.cos(a) * R0 * 1.05, cy + Math.sin(a) * R0 * 0.8); x.stroke(); }
+      /* soft, natural blue glow around the screen, no hard rays */
+      const rx = dx0 + u * dw, ry = dy0 + v * dh, rw = w0 * dw, rh = h0 * dh, cx = rx + rw / 2, cy = ry + rh / 2, R0 = Math.max(rw, rh) * 0.85;
+      x.save(); x.translate(cx, cy); x.scale(rw / Math.max(rw, rh), rh / Math.max(rw, rh));
+      const g = x.createRadialGradient(0, 0, 0, 0, 0, R0 * 1.15);
+      g.addColorStop(0, 'rgba(90,145,255,' + 0.42 * bl + ')'); g.addColorStop(0.45, 'rgba(90,145,255,' + 0.3 * bl + ')'); g.addColorStop(1, 'rgba(90,145,255,0)');
+      x.globalAlpha = 1; x.fillStyle = g; x.fillRect(-R0 * 1.2, -R0 * 1.2, R0 * 2.4, R0 * 2.4); x.restore();
     });
     else { /* live camera: glow only the brightest spots (screens, lamps) */
       const m = MK.getContext('2d', { willReadFrequently: true }); MK.width = 96; MK.height = 54;
@@ -410,8 +407,8 @@ function paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, C, TZ) {
       for (let k = 0; k < d.data.length; k += 4) { const l = (0.3 * d.data[k] + 0.59 * d.data[k + 1] + 0.11 * d.data[k + 2]) / 255, a = Math.min(1, Math.max(0, (l - 0.78) / 0.15));
         d.data[k] = 60; d.data[k + 1] = 125; d.data[k + 2] = 255; d.data[k + 3] = a * 255; }
       m.putImageData(d, 0, 0);
-      x.globalAlpha = 0.9 * bl; x.filter = 'blur(' + (5 * dpr) + 'px)'; x.drawImage(MK, 0, 0, W2, H2); x.filter = 'none';
-      x.globalAlpha = 0.5 * bl; x.drawImage(MK, 0, 0, W2, H2);
+      x.globalAlpha = 0.5 * bl; x.filter = 'blur(' + (6 * dpr) + 'px)'; x.drawImage(MK, 0, 0, W2, H2); x.filter = 'none';
+      x.globalAlpha = 0.22 * bl; x.drawImage(MK, 0, 0, W2, H2);
     }
     x.globalCompositeOperation = 'source-over';
   }
