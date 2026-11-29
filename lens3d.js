@@ -60,9 +60,9 @@ export const LAYERS = [
   { k: 'blue', sh: 'فلتر الأزرق', warn: 'ضوء أزرق بيدخل عينك',  ic: '🔵', ar: 'فلتر الضوء الأزرق',  p: 1, col: 0x5c9dff, off: 'من غيره: ضوء الشاشات الأزرق بيوصل لعينك ويتعبها' },
   { k: 'uv', sh: 'حماية UV', warn: 'أشعة UV بتوصل لعينك',    ic: '☀️', ar: 'حماية UV',          p: 2, col: 0xb48cff, off: 'من غيرها: أشعة الشمس فوق البنفسجية بتعدّي لعينك' },
   { k: 'ar', sh: 'ضد الانعكاس', warn: 'لمعة وانعكاسات',    ic: '✨', ar: 'مضاد الانعكاس',      p: -1, col: 0x63f0a8, off: 'من غيره: لمعة وانعكاسات بتتعب العين، خصوصاً بالليل وقدام الشاشة' },
-  { k: 'fog', sh: 'ضد الضباب', warn: 'غبشة',   ic: '🌫️', ar: 'ضد الضباب',         p: 3, col: 0xeaf4ff, off: 'من غيرها: العدسة بتغبّش لما تخرج من التكييف للحر' },
-  { k: 'dust', sh: 'ضد التراب', warn: 'تراب',  ic: '🌪️', ar: 'ضد التراب',         p: 4, col: 0xffd59a, off: 'من غيرها: التراب بيلزق في العدسة' },
-  { k: 'clean', sh: 'ضد البصمات', warn: 'بقع وبصمات', ic: '💧', ar: 'ضد البصمات والمية',  p: 5, col: 0x7fe3ff, off: 'من غيرها: بصمات وبقع مية بتفضل على العدسة' },
+  { k: 'fog', sh: 'ضد الضباب', warn: 'بتغبّش مع الحر والكمامة',   ic: '🌫️', ar: 'ضد الضباب',         p: 3, col: 0xeaf4ff, off: 'من غيرها: العدسة بتغبّش كل شوية مع الحر والكمامة، وتفضل تمسحها طول اليوم' },
+  { k: 'dust', sh: 'ضد التراب', warn: 'تراب بيتجمّع مع اليوم',  ic: '🌪️', ar: 'ضد التراب',         p: 4, col: 0xffd59a, off: 'من غيرها: التراب بيتجمّع على العدسة مع اليوم، وتمسحها كتير' },
+  { k: 'clean', sh: 'ضد البصمات', warn: 'بصمات بتتجمّع مع اللمس', ic: '💧', ar: 'ضد البصمات والمية',  p: 5, col: 0x7fe3ff, off: 'من غيرها: البصمات والمية بتتجمّع مع اللمس، وتنضيفها أصعب' },
 ];
 const DESIGN_OFF = 'من غير التصميم ده: عدسة بتصميم عادي، والجناب أضيق ومشوّشة أكتر';
 const DESIGN_OFF_SV = 'من غير التصميم ده: عدسة سفريك عادية، الوضوح في النص بس والأطراف مشوّشة';
@@ -302,6 +302,30 @@ const PC = document.createElement('canvas'), TMP = document.createElement('canva
 let split = -1;
 let specks = null;
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+/* fog, dust and smudges are not there all the time: they build up with use and get wiped off, again and again */
+const CYC = { fog: [7, 0], dust: [9, 2.3], clean: [8, 4.6] };
+function cyc(k) {
+  const [P, off] = CYC[k], t = performance.now() / 1000 + off, p = (t % P) / P, n = Math.floor(t / P);
+  const ss = v => v * v * (3 - 2 * v);
+  if (p < 0.12) return { a: 0, wx: -1, n };
+  if (p < 0.55) return { a: ss((p - 0.12) / 0.43), wx: -1, n };
+  if (p < 0.72) return { a: 1, wx: -1, n };
+  if (p < 0.88) return { a: 1, wx: (p - 0.72) / 0.16, n };
+  return { a: 0, wx: -1, n: n + 1 };
+}
+/* run an effect only on the part the cloth has not wiped yet, and draw the cloth */
+function wiped(x, W2, H2, dpr, c, draw) {
+  if (c.a <= 0.01) return;
+  x.save();
+  if (c.wx >= 0) { x.beginPath(); x.rect(W2 * c.wx, 0, W2, H2); x.clip(); }
+  draw(c.a); x.restore();
+  if (c.wx >= 0) {
+    const bx = W2 * c.wx, g = x.createLinearGradient(bx - W2 * 0.06, 0, bx + W2 * 0.02, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.55)');
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = g; x.fillRect(bx - W2 * 0.06, 0, W2 * 0.08, H2);
+    x.font = (18 * dpr) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🧻', bx, H2 * 0.55);
+  }
+}
 function paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, C) {
   x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
   x.drawImage(src, (W2 - dw) / 2, (H2 - dh) / 2, dw, dh);
@@ -367,11 +391,11 @@ function paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, C) {
     x.globalAlpha = 0.22 * uv; x.fillStyle = '#a45cff'; x.fillRect(0, 0, W2, H2); x.globalCompositeOperation = 'source-over';
   }
   /* fog missing: milky haze */
-  const fg = I('fog');
-  if (fg > 0.05) { x.globalAlpha = 0.5 * fg; x.drawImage(TMP, 0, 0, W2, H2);
+  const fg0 = I('fog');
+  if (fg0 > 0.05) wiped(x, W2, H2, dpr, cyc('fog'), e => { const fg = fg0 * e; x.globalAlpha = 0.5 * fg; x.drawImage(TMP, 0, 0, W2, H2);
     const g = x.createRadialGradient(W2 / 2, H2 / 2, H2 * 0.1, W2 / 2, H2 / 2, W2 * 0.7);
     g.addColorStop(0, 'rgba(235,242,250,' + 0.18 * fg + ')'); g.addColorStop(1, 'rgba(235,242,250,' + 0.55 * fg + ')');
-    x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, W2, H2); }
+    x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, W2, H2); });
   /* scratches, dust, smudges and drops */
   specks = specks || (() => { const r = rnd(7), o = { sc: [], du: [], sm: [], sw: [] };
     for (let gy = 0; gy < 5; gy++) for (let gx = 0; gx < 8; gx++) o.sc.push([(gx + r()) / 8, (gy + r()) / 5, (r() - 0.5) * (0.12 + r() * 0.3), (r() - 0.5) * (0.08 + r() * 0.2), r()]);
@@ -384,16 +408,16 @@ function paintFX(cv, x, W2, H2, dpr, src, dw, dh, I, C) {
       x.beginPath(); x.moveTo((u - a / 2) * W2, (v - b / 2) * H2); x.quadraticCurveTo(u * W2, (v + 0.02) * H2, (u + a / 2) * W2, (v + b / 2) * H2); x.stroke(); });
     specks.sw.forEach(([u, v, r0, a0]) => { x.globalAlpha = 0.3 * sc; x.lineWidth = 0.7 * dpr;
       for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(u * W2, v * H2, (r0 + k * 0.012) * W2, a0 + k, a0 + k + 1.6); x.stroke(); } }); }
-  const du = I('dust');
-  if (du > 0.05) { x.fillStyle = '#5b5145'; specks.du.forEach(([u, v, r0]) => { x.globalAlpha = 0.4 * du; x.beginPath(); x.arc(u * W2, v * H2, (0.5 + r0 * 1.2) * dpr, 0, 7); x.fill(); }); }
-  const cl = I('clean');
-  if (cl > 0.05) specks.sm.forEach(([u, v, r0, q]) => {
+  const du0 = I('dust');
+  if (du0 > 0.05) wiped(x, W2, H2, dpr, cyc('dust'), e => { x.fillStyle = '#5b5145'; specks.du.forEach(([u, v, r0], k) => { if (k / specks.du.length > e) return; x.globalAlpha = 0.45 * du0; x.beginPath(); x.arc(u * W2, v * H2, (0.5 + r0 * 1.2) * dpr, 0, 7); x.fill(); }); });
+  const cl0 = I('clean');
+  if (cl0 > 0.05) wiped(x, W2, H2, dpr, cyc('clean'), e => specks.sm.forEach(([u, v, r0, q], k) => { if (k / specks.sm.length > e) return; const cl = cl0;
     const R0 = r0 * W2, cx = u * W2, cy = v * H2;
     x.save(); x.beginPath(); x.arc(cx, cy, R0, 0, 7); x.clip();
     x.globalAlpha = 0.55 * cl; x.drawImage(TMP, 0, 0, W2, H2);
     x.globalAlpha = 0.12 * cl; x.fillStyle = q > 0.5 ? '#e9eef7' : '#cfe8ff'; x.fillRect(cx - R0, cy - R0, R0 * 2, R0 * 2); x.restore();
     x.globalAlpha = 0.6 * cl; x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1 * dpr; x.beginPath(); x.arc(cx - R0 * 0.3, cy - R0 * 0.3, R0 * 0.35, Math.PI, Math.PI * 1.6); x.stroke();
-  });
+  }));
   x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
 }
@@ -421,7 +445,7 @@ function preview() {
     x.beginPath(); x.arc(sx, H2 / 2, 13 * dpr, 0, 7); x.fill();
     x.fillStyle = '#0d1430'; x.font = '700 ' + (13 * dpr) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⇆', sx, H2 / 2 + dpr);
   }
-  const warn = LAYERS.filter(L => I(L.k) > 0.5).map(L => L.ic + ' ' + L.warn).join('|');
+  const warn = LAYERS.filter(L => I(L.k) > 0.5).map(L => L.ic + ' ' + L.warn + (CYC[L.k] ? ' · 🧻 مسحتها ' + Math.max(1, cyc(L.k).n % 12 + 1) + ' مرة' : '')).join('|');
   if (warn !== lastWarn) { lastWarn = warn; $('l3Warn').innerHTML = warn ? warn.split('|').map(w => '<span>⚠️ ' + w + '</span>').join('') : ''; }
 }
 let lastWarn = null;
