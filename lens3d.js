@@ -199,7 +199,7 @@ function loadDesign(di, done) {
 }
 
 /* lens body: glass edge and back face, so the lens has real thickness next to the thin coatings */
-const TH = 0.006; let BODY = {};
+const TH = 0.0022; let BODY = {};
 function body(front) {
   const k = Math.round(front * 1e5); if (BODY[k]) return BODY[k];
   const g = new THREE.Group(), N = 160, pos = [], idx = [];
