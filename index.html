@@ -196,6 +196,20 @@ body.prem .qa button,body.prem .pills button,body.prem .pills .camb{position:rel
 #tour{position:fixed;inset:0;z-index:4000;background:radial-gradient(circle at 50% 30%,#1d2a5c,#0b1128 75%);color:#fff;direction:rtl;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;animation:pFade .35s ease both}
 #tour[hidden]{display:none}
 #tour.ls .tDots{visibility:hidden}
+.lsVis{position:relative;border-radius:16px;overflow:hidden;background:#000;margin:4px 0 6px}.lsVis canvas{display:block;width:100%;height:auto}
+.lsVis span{position:absolute;bottom:6px;font-size:12px;font-weight:700;border-radius:10px;padding:3px 9px;display:flex;flex-direction:column;align-items:center;line-height:1.25}.lsVis small{font-size:10.5px;opacity:.85}
+.lsVis .a{right:6px;background:#e8c46a;color:#231a04}.lsVis .b{left:6px;background:#ff6b5a;color:#1b0500}
+.lsCap{text-align:center;font-size:11.5px;color:#a4b0d6;margin:0 0 10px}
+.lsG{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;margin:0 0 12px}
+.lsG .hd{text-align:center;font-size:12.5px;font-weight:700;border-radius:8px;padding:3px}.lsG .hd.h{color:#e8c46a}.lsG .hd.l{color:#ff8d7a}
+.lsG .lb{grid-column:1/-1;font-size:13px;font-weight:700;margin-top:5px;color:#dfe6ff}
+.lsG .c{background:#16204a;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:30px;justify-content:center}
+.lsG .c.h{border:1px solid rgba(232,196,106,.45)}.lsG .c.l{border:1px solid rgba(255,107,90,.45)}.lsG small{font-size:11px;color:#c9d3f2}.lsG small.no{color:#ff8d7a;font-weight:700}
+.lsG b.big{font-size:15px}
+.lsB{display:block;width:100%;height:9px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;direction:rtl}.lsB i{display:block;height:100%;border-radius:5px}.lsB i.g{background:linear-gradient(90deg,#c9973a,#f3d27a)}.lsB i.r{background:linear-gradient(90deg,#c0392b,#ff6b5a)}
+.lsD{display:flex;gap:4px;direction:rtl}.lsD i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.12)}.lsD i.f{background:#e8c46a}.lsD i.x{background:none;border:1.5px dashed #ff6b5a;box-sizing:border-box}
+.lsW{font-size:13px;letter-spacing:-1px;line-height:1.3;text-align:center}.lsW b{filter:drop-shadow(0 0 3px #ff4d3a);background:rgba(255,77,58,.25);border-radius:6px}
+
 .lsPair{display:flex;align-items:stretch;gap:8px;margin:4px 0 12px}.lsPair>div{flex:1;border-radius:14px;padding:9px 8px;text-align:center;display:flex;flex-direction:column;gap:2px}
 .lsPair .hi{background:linear-gradient(135deg,#f3d27a,#c9973a);color:#231a04}.lsPair .lo{background:#16204a;border:1px solid #2d3a72}
 .lsPair small{font-size:11.5px;opacity:.8}.lsPair b{font-size:15px}.lsPair span{font-size:12.5px;font-weight:700}.lsPair>i{align-self:center;font-style:normal;color:#e8c46a}
@@ -485,7 +499,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v130</div>
+  <div id="ver">v131</div>
   <button id="eyeB" aria-pressed="false">👁️ حرّك عينك</button>
   <button id="lossTag" hidden>⚠️ هتخسر إيه؟</button>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
@@ -1796,14 +1810,41 @@ function lossItems(H,Lo){const o=[];
   if(!isSV()&&Lo.adapt<H.adapt)o.push(['⏳','تعوّد أبطأ: '+adaptTxt(Lo)+' بدل '+adaptTxt(H),'تقريباً']);
   if(/سنتين/.test(H.w)&&!/سنتين/.test(Lo.w))o.push(['🛡️','ضمان سنة بدل سنتين','على عيوب التصنيع']);
   return o}
-function lossShow(hi,lo){const H=LENSES[hi],Lo=LENSES[lo],it=lossItems(H,Lo),df=H.pr-Lo.pr,yr=/سنتين/.test(H.w)?2:1,pd=df/(yr*365);
+/* a picture of the two lenses side by side: the actual view through each half, plus what the missing coatings add on the cheaper side */
+function lossSnap(hi,lo,c){const sv={i:S.i,cmp:S.cmp,cmpOn:S.cmpOn,peek:S.peek,eo:EYE.on,z:Object.assign({},S.zones)};
+  S.i=lo;S.cmp=hi;S.cmpOn=false;S.peek=false;EYE.on=false;S.zones={far:false,mid:false,near:false};draw();const L=window.__lens;
+  if(L){const x0=Math.max(0,L.cx-L.Rx*1.08),y0=Math.max(0,L.cy-L.Ry*1.12),w=Math.min(cv.width,L.cx+L.Rx*1.08)-x0,h=Math.min(cv.height,L.cy+L.Ry*1.12)-y0;
+    c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d');g.drawImage(cv,x0,y0,w,h,0,0,w,h);lossFx(g,LENSES[hi],LENSES[lo],L.cx-x0,L.cy-y0,L.Rx,L.Ry)}
+  S.i=sv.i;S.cmp=sv.cmp;S.cmpOn=sv.cmpOn;S.peek=sv.peek;EYE.on=sv.eo;S.zones=sv.z;draw()}
+function lossFx(g,H,Lo,cx,cy,Rx,Ry){let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,lost=k=>Math.max(0,lvOf(H,k)-lvOf(Lo,k))/5,u=Rx/26;
+  g.save();g.beginPath();g.ellipse(cx,cy,Rx*.97,Ry*.95,0,0,7);g.clip();g.beginPath();g.rect(0,0,cx-1.5*u,g.canvas.height);g.clip();
+  const pt=()=>{for(let n=0;n<40;n++){const x=cx-rnd()*Rx,y=cy+(rnd()*2-1)*Ry;if(Math.pow((x-cx)/Rx,2)+Math.pow((y-cy)/Ry,2)<.85)return[x,y]}return[cx-Rx/2,cy]};
+  if(lost(3)){g.fillStyle='rgba(235,242,250,'+(.18+lost(3)*.55)+')';g.fillRect(0,0,cx,g.canvas.height)}
+  if(lost(-1)){const gr=g.createLinearGradient(cx-Rx*.9,cy-Ry,cx-Rx*.2,cy+Ry);gr.addColorStop(.3,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,'+(.25+lost(-1)*.9)+')');gr.addColorStop(.7,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,cx,g.canvas.height)}
+  if(lost(1)){g.globalCompositeOperation='screen';g.fillStyle='rgba(60,110,255,'+(.12+lost(1)*.5)+')';g.fillRect(0,0,cx,g.canvas.height);g.globalCompositeOperation='source-over'}
+  if(lost(5))for(let n=0;n<Math.round(3+lost(5)*14);n++){const[x,y]=pt(),r=(2+rnd()*4)*u,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.38)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.ellipse(x,y,r,r*.7,rnd()*3,0,7);g.fill()}
+  if(lost(4)){for(let n=0;n<Math.round(15+lost(4)*90);n++){const[x,y]=pt();g.fillStyle='rgba(70,58,45,'+(.35+rnd()*.35)+')';g.beginPath();g.arc(x,y,(.1+rnd()*.28)*u,0,7);g.fill()}}
+  if(lost(0)){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=Math.max(1,.18*u);for(let n=0;n<Math.round(2+lost(0)*12);n++){const[x,y]=pt(),a=rnd()*3,l=(3+rnd()*8)*u;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}}
+  g.restore()}
+const dots=(v,ref)=>{let o='';for(let k=1;k<=5;k++)o+='<i class="'+(k<=v?'f':k<=ref?'x':'')+'"></i>';return '<span class="lsD">'+o+'</span>'};
+function lossShow(hi,lo){const H=LENSES[hi],Lo=LENSES[lo],df=H.pr-Lo.pr,yr=/سنتين/.test(H.w)?2:1,pd=df/(yr*365);
   const pdT=pd<1?'أقل من ريال':'حوالي '+(Math.round(pd*10)/10)+' ريال';
+  const row=(ic,lb,h,l)=>'<div class="lb">'+ic+' '+lb+'</div><div class="c h">'+h+'</div><div class="c l">'+l+'</div>';
+  const bar=(v,cl)=>'<span class="lsB"><i class="'+cl+'" style="width:'+Math.round(clamp(v,.04,1)*100)+'%"></i></span>';
+  let G=row('🔭','مجال الوضوح',bar(H.field/100,'g')+'<small>'+H.field+'%</small>',bar(Lo.field/100,'r')+'<small>'+Lo.field+'%</small>');
+  if(Lo.d!==H.d)G+=row('🎯','التصميم',desIcon(H.d)+'<small>'+DESIGNS[H.d].ar+'</small>',desIcon(Lo.d)+'<small>'+DESIGNS[Lo.d].ar+'</small>');
+  LOSS_L.forEach(([ic,n,k])=>{const a=lvOf(H,k),b=lvOf(Lo,k);if(b<a)G+=row(ic,n,dots(a,a),dots(b,a)+(b<2?'<small class="no">مش موجودة</small>':''))});
+  const wh=wipesOf(H),wl=wipesOf(Lo);if(wl!==wh)G+=row('🧻','مسحات في اليوم','<span class="lsW">'+'🧻'.repeat(wh)+'</span>','<span class="lsW">'+'🧻'.repeat(Math.min(wh,wl))+'<b>'+'🧻'.repeat(Math.max(0,wl-wh))+'</b></span>');
+  if(!isSV()&&Lo.adapt!==H.adapt){const mx=x=>+adaptTxt(x).split('–')[1].trim().split(' ')[0];G+=row('⏳','أيام التعوّد',bar(mx(H)/14,'g')+'<small>'+adaptTxt(H)+'</small>',bar(mx(Lo)/14,'r')+'<small>'+adaptTxt(Lo)+'</small>')}
+  if(yr===2&&!/سنتين/.test(Lo.w))G+=row('🛡️','الضمان','<b class="big">سنتين</b>','<b class="big">سنة</b>');
   $('tour').hidden=false;$('tour').classList.add('ls');$('tStep').textContent='⚖️ هتخسر إيه لو نزلت فئة';
-  $('tBody').innerHTML='<h2>قبل ما تختار الأوفر 👀</h2><p class="s">ده اللي هيقل لو نزلت من المرشّحة</p>'+
-    '<div class="lsPair"><div class="hi"><small>المرشّحة ليك</small><b>'+full(H)+'</b><span>'+H.pr+' ريال</span></div><i>◀</i><div class="lo"><small>الأوفر</small><b>'+full(Lo)+'</b><span>'+Lo.pr+' ريال</span></div></div>'+
-    '<ul class="lsList">'+(it.length?it.map(([i,b,s])=>'<li><i>'+i+'</i><div><b>'+b+'</b>'+(s?'<small>'+s+'</small>':'')+'</div></li>').join(''):'<li><i>👌</i><div><b>الفرق بسيط في الحماية</b></div></li>')+'</ul>'+
+  $('tBody').innerHTML='<h2>قبل ما تختار الأوفر 👀</h2>'+
+    '<div class="lsVis"><canvas id="lsCv"></canvas><span class="a">✓ '+full(H)+'<small>'+H.pr+' ريال</small></span><span class="b">'+full(Lo)+'<small>'+Lo.pr+' ريال</small></span></div>'+
+    '<p class="lsCap">نفس المنظر بالعدستين: الشمال هي الأوفر، والتراب والبصمات والشبورة واللمعة اللي عليها من الطبقات اللي ناقصة</p>'+
+    '<div class="lsG"><div class="hd h">✓ المرشّحة</div><div class="hd l">الأوفر</div>'+G+'</div>'+
     '<div class="lsDay">💡 الفرق '+df+' ريال، يعني '+pdT+' في اليوم على مدة الضمان</div>'+
     '<div class="tAct"><button class="go" id="lsKeep">✓ خليني على المرشّحة</button><button id="lsLow">كمّل بالأوفر</button></div><p class="lsNote">محاكاة تقريبية وتوضيحية</p>';
+  try{lossSnap(hi,lo,$('lsCv'))}catch(_){}
   const done=i=>{S.i=i;S.vb=LENSES[i].b;render();$('tour').classList.remove('ls');if(TOUR.on)tourGo(i===hi?5:6);else $('tour').hidden=true};
   $('lsKeep').onclick=()=>done(hi);$('lsLow').onclick=()=>done(lo)}
 function lossTag(){const e=$('lossTag');if(!e)return;e.hidden=!(REC&&REC.m===MODE&&!TOUR.on&&LENSES[S.i]&&LENSES[REC.i]&&LENSES[S.i].pr<LENSES[REC.i].pr)}
@@ -1946,8 +1987,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=130;
-const NOTE='جديد: لو العميل اختار أقل من المرشّحة يظهرله هيخسر إيه بالظبط|زرار حرّك عينك: العدسة ثابتة والعميل يحرّك عينه ويحس بالتمايل في الجناب';
+const VER=131;
+const NOTE='هتخسر إيه بقت بالصور: العدستين جنب بعض بنفس المنظر، والأوفر عليها تراب وبصمات وشبورة حسب الطبقات الناقصة|كل فرق بقى عدادات ونقط وأشرطة بدل الكلام';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
