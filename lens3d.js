@@ -117,8 +117,8 @@ export function resetView() {
   userMoved = false;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const d = baseD = Math.max(0.05 / 2 / t, 0.075 / 2 / (t * camera.aspect)) * 1.05;
-  const dir = new THREE.Vector3(0.62 + explode * 0.75, 0.38 - explode * 0.1, 1 - explode * 0.45).normalize();
-  controls.target.set(0, 0, 0.012 + explode * 0.022); camera.position.copy(dir.multiplyScalar(d * (1 + explode * 0.3))).add(controls.target);
+  const dir = viewDir(explode).normalize();
+  controls.target.set(0, 0, 0.012 + explode * 0.036); camera.position.copy(dir.multiplyScalar(d * (1 + explode * 0.12))).add(controls.target);
   controls.minDistance = d * 0.35; controls.maxDistance = d * 2.2; controls.update();
 }
 
@@ -262,6 +262,8 @@ function wireSplit() {
 }
 export function toggleExplode() { explodeTo = explodeTo ? 0 : 1; $('l3Exp').textContent = explodeTo ? '🧩 ركّب الطبقات' : '🧩 فكّ الطبقات'; }
 
+/* straight-on view when assembled; turned about 55° to the side when the layers come apart */
+function viewDir(e) { const a = e * 62 * Math.PI / 180; return new THREE.Vector3(Math.sin(a), 0.06 + e * 0.14, Math.cos(a)).normalize(); }
 /* ---------- animation ---------- */
 const P = new THREE.Vector3();
 function frame(now) {
@@ -269,15 +271,15 @@ function frame(now) {
   requestAnimationFrame(frame);
   const pe = explode; explode += (explodeTo - explode) * 0.12;
   if (Math.abs(explode - pe) > 1e-4 && !userMoved) {
-    const d = baseD * (1 + explode * 0.3), dir = new THREE.Vector3(0.62 + explode * 0.75, 0.38 - explode * 0.1, 1 - explode * 0.45).normalize();
-    controls.target.set(0, 0, 0.012 + explode * 0.022);
+    const d = baseD * (1 + explode * 0.12), dir = viewDir(explode).normalize();
+    controls.target.set(0, 0, 0.012 + explode * 0.036);
     camera.position.copy(dir.multiplyScalar(d)).add(controls.target);
   }
   const t = T(), lab = $('l3Labels'), r = renderer.domElement.getBoundingClientRect(), wr = $('g3dView').getBoundingClientRect();
   let html = '';
   meshes.forEach((g, i) => {
     const L = LAYERS[i], lv = levelOf(t, L), has = lv >= 2, on = has && st[L.k];
-    const zt = lensFront + 0.0005 + i * (0.0004 + explode * 0.0072) + explode * 0.006 + (has && !on ? 0.035 : 0);
+    const zt = lensFront + 0.0005 + i * (0.0004 + explode * 0.0095) + explode * 0.006 + (has && !on ? 0.035 : 0);
     const at = has ? (on ? 1 : 0) : 0;
     g.userData.z += (zt - g.userData.z) * 0.14; g.userData.a += (at - g.userData.a) * 0.14;
     g.position.z = g.userData.z;
