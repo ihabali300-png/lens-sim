@@ -149,7 +149,7 @@ body.g3dOn #inkbar,body.g3dOn #updB{display:none!important}
 #g3dGens button[aria-pressed=true] small{color:#3a2d06}
 .g3dKey{display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:4px 6px;white-space:nowrap;font-size:10.5px!important;font-size:11px;color:#dce4fb;margin:4px 0 5px}
 .g3dKey span{display:flex;align-items:center;gap:5px}.g3dKey i{width:12px;height:12px;border-radius:3px;display:inline-block}
-.g3dStats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.g3dStats{grid-auto-flow:column;grid-auto-columns:1fr;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .g3dStats div{background:#16204a;border:1px solid #2d3a72;border-radius:12px;padding:3px 6px;text-align:center}
 .g3dStats small{display:block;font-size:10.5px;color:#a4b0d6}.g3dStats b{font-size:15px;color:#fff}
 .g3dNote{margin:4px 0 0;text-align:center;font-size:10.5px;color:#8d98bf}
@@ -358,7 +358,7 @@ body.fs.split .peek{display:none}
   <div class="l3PrevBox"><canvas id="l3Prev"></canvas><button id="l3Split">⇆ قبل وبعد</button><div id="l3Sides" hidden><span class="a">✓ عدستك</span><span class="b">عدسة عادية</span></div><div id="l3Warn"></div><div id="l3Day"></div></div>
   <p id="l3Cap"></p>
   <div id="l3Chips"></div>
-  <div class="g3dStats"><div><small>مساحة الوضوح</small><b id="g3dC">–</b></div><div><small>طبقات الحماية</small><b id="g3dL">–</b></div><div><small>الضمان</small><b id="g3dA">–</b></div></div>
+  <div class="g3dStats"><div><small>مساحة الوضوح</small><b id="g3dC">–</b></div><div><small>طبقات الحماية</small><b id="g3dL">–</b></div><div><small>الضمان</small><b id="g3dA">–</b></div><div id="g3dAdW"><small>التعوّد تقريباً</small><b id="g3dAd">–</b></div></div>
   <p class="g3dNote">محاكاة تقريبية وتوضيحية</p>
 </div>
 <div id="techMenu" hidden></div>
@@ -424,7 +424,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v120</div>
+  <div id="ver">v121</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -512,7 +512,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 120 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 121 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1437,8 +1437,8 @@ function cardText(T){
 function cardPNG(T){
   const W=1080,P=56,c=document.createElement('canvas'),D=desOf(T),F='"IBM Plex Sans Arabic",Tahoma,sans-serif',FD='"El Messiri","IBM Plex Sans Arabic",Tahoma,sans-serif';
   const pi=protItems(T),ci=comfItems(T),rx=rxTxt();
-  const ZH=isSV()?0:560;
-  const H=ZH+P+90+70+66+40+70+Math.ceil(pi.length/2)*88+60+Math.ceil(ci.length/2)*88+60+T.tech.length*64+(T.lux?150:0)+(rx?70:0)+90;
+  const ZH=isSV()?0:560,SH=window.__snap?545:0,AD=adaptTxt(T)?64:0;
+  const H=SH+AD+ZH+P+90+70+66+40+70+Math.ceil(pi.length/2)*88+60+Math.ceil(ci.length/2)*88+60+T.tech.length*64+(T.lux?150:0)+(rx?70:0)+90;
   c.width=W;c.height=H;const x=c.getContext('2d');
   let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16204a');g.addColorStop(1,'#0d1430');x.fillStyle=g;x.fillRect(0,0,W,H);
   x.fillStyle='#f0c36a';x.fillRect(0,0,W,10);
@@ -1451,6 +1451,9 @@ function cardPNG(T){
   T_(full(T),W-P,y,58,'#f0c36a',700,FD);y+=66;
   T_('صناعة '+BRANDS[T.b].from+' · '+D.ic+' '+D.ar+' · 🛡️ '+T.w,W-P,y,30,'#dce4fb',500);y+=70;
   const grid=(items,top)=>{const cw=(W-2*P-16)/2;items.forEach((o,k)=>{const col=k%2,row=Math.floor(k/2),X=W-P-cw-(col*(cw+16)),Y=top+row*88;R(X,Y,cw,74,16,o.hi?'rgba(46,204,113,.18)':'#222d5e');if(o.hi){x.strokeStyle='#2ecc71';x.lineWidth=3;x.stroke()}T_(o.t,X+cw-22,Y+37,o.t.length>16?26:30,o.hi?'#6ee7a0':'#f1f4fc',o.hi?700:600);stars(o.n,X+20,Y+38,30)});return top+Math.ceil(items.length/2)*88};
+  if(SH){T_('🔬 عدستك من جوه',W-P,y,36,'#f0c36a',700,FD);x.drawImage(window.__snap,(W-960)/2,y+30,960,440);
+    T_('العدسة وطبقات الحماية فوقها، كل طبقة ليها شغلانة',W/2,y+492,24,'#a4b0d6',500,F,'center');y+=SH}
+  if(AD){T_('⏳ التعوّد على العدسة: حوالي '+adaptTxt(T)+' (بيختلف من شخص للتاني)',W-P,y+14,28,'#dce4fb',600);y+=AD}
   if(ZH){T_('👓 مجالات الرؤية في عدستك',W-P,y,36,'#f0c36a',700,FD);const zw=640,zh=420;x.drawImage(zoneMap(T,zw,zh),(W-zw)/2,y+34);zoneLegend(x,W/2,y+34+zh+40,26);y+=ZH}
   T_('🛡️ طبقات الحماية: '+T.lv,W-P,y,36,'#f0c36a',700,FD);y=grid(pi,y+30)+30;
   T_('😌 الراحة',W-P,y,36,'#f0c36a',700,FD);y=grid(ci,y+30)+30;
@@ -1485,8 +1488,10 @@ function zoneLegend(x,cx,y,sz){const it=[['#2ecc71','بعيد'],['#f0c36a','مت
   const ws=it.map(([,t])=>x.measureText(t).width+sz*1.4+26),tot=ws.reduce((a,b)=>a+b,0);let X=cx+tot/2;
   it.forEach(([c,t],k)=>{x.fillStyle=c;x.beginPath();x.arc(X-sz*.5,y,sz*.42,0,7);x.fill();x.fillStyle='#dce4fb';x.textAlign='right';x.fillText(t,X-sz*1.2,y);X-=ws[k]})}
 let cardBlob=null;
-$('sumB').addEventListener('click',()=>{
-  const T=LENSES[S.i],c=cardPNG(T);
+$('sumB').addEventListener('click',async()=>{
+  const T=LENSES[S.i];window.__snap=null;
+  try{const M=await import('./lens3d.js?v='+VER);window.__snap=await M.snapshot(L3API,T)}catch(_){}
+  const c=cardPNG(T);
   $('sumImg').src=c.toDataURL('image/png');cardBlob=null;c.toBlob(b=>{cardBlob=b},'image/png');
   $('sumWa').href='https://wa.me/?text='+encodeURIComponent(cardText(T));
   $('sumHint').textContent='';$('sum').hidden=false;
@@ -1722,7 +1727,9 @@ let G3D=null;
 const SCREENS={office:[[55.5,34.5,49,26.3],[121.9,66.6,11.2,20.8]],car:[[63,58,34,15],[115,61,13,21]],home:[[54,10,52,27.5],[119,69.6,10,18.8]],door:[]};
 /* screens in the real scene photos (fractions of the photo) */
 const PHOTO_SCREENS={office:[[.29,.19,.37,.41],[.77,.68,.2,.29]],car:[[.63,.64,.2,.22],[.89,.56,.085,.27]],home:[[.385,.01,.32,.37],[.156,.61,.16,.37]],door:[]};
-const L3API={get lenses(){return LENSES},sv:()=>isSV(),
+/* rough time to get used to a progressive lens: a range, it differs from one person to another */
+function adaptTxt(T){if(isSV()||!T||T.adapt==null)return '';const f=clamp((T.adapt-35)/65,0,1),lo=Math.max(1,Math.round(7-6*f)),hi=Math.max(lo+2,Math.round(14-11*f));return lo+' – '+hi+' أيام'}
+const L3API={adapt:T=>adaptTxt(T),get lenses(){return LENSES},sv:()=>isSV(),
   /* depth of the scene (0 far … 1 near) at a point of the picture, and the progressive zone geometry */
   depthAt:(u,v)=>{const i=Math.min(GX-1,Math.max(0,Math.floor(u*GX))),j=Math.min(GY-1,Math.max(0,Math.floor(v*GY)));return Q[j*GX+i]||0},
   halfW:(T,y)=>halfW(T,y),need:y=>ss(-y/L),
@@ -1758,8 +1765,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=120;
-const NOTE='عدستك من جوه: زرار فك الطبقات نزل جنب مفتاح الألوان، ومابقاش بيغطي على أسماء الطبقات';
+const VER=121;
+const NOTE='كارت العدسة: فيه صورة 3D للعدسة وطبقاتها متفرّدة|البروجرسيف: مدة التعوّد التقريبية في الكارت وفي عدستك من جوه';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();

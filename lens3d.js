@@ -252,6 +252,7 @@ function stats() {
     el.hidden = false;
   } else el.hidden = true;
   $('l3Flag').textContent = ['🇰🇷', '🇯🇵', '🇩🇪'][t.b];
+  const ad = API.adapt ? API.adapt(t) : ''; $('g3dAdW').hidden = !ad; $('g3dAd').textContent = ad;
 }
 function caption(k) {
   if (!k) { $('l3Cap').textContent = 'دوس على أي طبقة أو على التصميم عشان تشيله، وشوف هيحصل إيه في رؤيتك 👇'; return; }
@@ -522,3 +523,47 @@ export function open(api) {
   requestAnimationFrame(frame);
 }
 export function close() { running = false; }
+
+/* ---------- picture of the lens taken apart, for the lens card ---------- */
+export async function snapshot(api, t, w = 960, h = 440) {
+  API = api;
+  SHEET = SHEET || sheetGeo(); RIM = RIM || rimGeo();
+  const di = designOf(t);
+  const lens = api.sv() ? svModel(di) : await new Promise(res => loadDesign(di, res));
+  const sc = new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x334466, 1.7));
+  const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(-1, 0.6, 0.4); sc.add(key);
+  const L0 = lens.clone(); L0.position.z = FRONT - (lens.userData.front || 0.003); sc.add(L0, body(FRONT).clone());
+  const zs = [];
+  LAYERS.forEach((L, i) => {
+    const lv = levelOf(t, L), has = lv >= 2, z = FRONT + 0.00012 + i * 0.00967 + 0.006; zs.push(z);
+    const g = new THREE.Group(); g.position.z = z;
+    if (has) {
+      g.add(new THREE.Mesh(SHEET, new THREE.MeshStandardMaterial({ color: L.col, emissive: L.col, emissiveIntensity: 0.4, transparent: true, opacity: 0.12 + 0.14 * lv / 5, depthWrite: false, side: THREE.DoubleSide })));
+      g.add(new THREE.Line(RIM, new THREE.LineBasicMaterial({ color: L.col })));
+    } else {
+      const gh = new THREE.LineLoop(RIM, new THREE.LineDashedMaterial({ color: 0x8d98bf, dashSize: 0.002, gapSize: 0.0015 })); gh.computeLineDistances(); g.add(gh);
+    }
+    sc.add(g);
+  });
+  const cam = new THREE.PerspectiveCamera(10, w / h, 0.001, 10);
+  const tf = Math.tan(5 * Math.PI / 180), z0 = -0.012, z1 = FRONT + 0.0062 + 6 * 0.0096 + 0.004;
+  const d = Math.max(0.024 / tf, (z1 - z0) / 2 / (tf * cam.aspect)) * 1.08, tg = new THREE.Vector3(0, 0, (z0 + z1) / 2);
+  cam.position.copy(viewDir(1).multiplyScalar(d)).add(tg); cam.lookAt(tg); cam.updateMatrixWorld(true);
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(w, h, false); r.outputColorSpace = THREE.SRGBColorSpace; r.render(sc, cam);
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const x = out.getContext('2d'); x.drawImage(r.domElement, 0, 0);
+  r.dispose(); r.forceContextLoss && r.forceContextLoss();
+  /* names over each layer, alternating above and below */
+  x.font = '700 19px "IBM Plex Sans Arabic",Tahoma,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+  LAYERS.forEach((L, i) => {
+    const up = i % 2 === 0, yy = up ? H / 2 : -H / 2, p = new THREE.Vector3(0, yy, sag(0, yy) + zs[i]).project(cam);
+    const px = (p.x + 1) / 2 * w, py = (1 - p.y) / 2 * h + (up ? -18 - (i % 4 >= 2 ? 26 : 0) : 18 + (i % 4 >= 2 ? 26 : 0));
+    const has = levelOf(t, L) >= 2, txt = L.ic + ' ' + L.sh, tw = x.measureText(txt).width + 18;
+    x.fillStyle = has ? 'rgba(13,20,48,.85)' : 'rgba(13,20,48,.6)'; x.strokeStyle = has ? 'rgba(232,196,106,.7)' : '#5a6385';
+    x.beginPath(); x.roundRect ? x.roundRect(px - tw / 2, py - 14, tw, 28, 10) : x.rect(px - tw / 2, py - 14, tw, 28); x.fill(); x.stroke();
+    x.fillStyle = has ? '#fff' : '#8d98bf'; x.fillText(txt, px, py + 1);
+  });
+  return out;
+}
