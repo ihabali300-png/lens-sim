@@ -92,7 +92,7 @@ body.fs #hint{bottom:auto;top:10px}
 #g3dErr{color:#ffb3b3}
 #g3dLoad[hidden],#g3dErr[hidden]{display:none}
 #g3dName{position:absolute;top:8px;right:10px;font-weight:700;color:#e8c46a;font-size:14px;background:rgba(13,20,48,.7);padding:3px 10px;border-radius:10px}
-#g3dTip{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;color:#a4b0d6;pointer-events:none}
+#g3dTip{position:absolute;bottom:12px;left:10px;right:auto;text-align:left;font-size:10px;color:#a4b0d6;pointer-events:none}
 #g3d{overflow-y:auto}
 #g3d>*{flex-shrink:0}
 #g3d #g3dView{flex:1 1 auto;min-height:150px}
@@ -102,10 +102,11 @@ body.fs #hint{bottom:auto;top:10px}
 #l3Name{background:var(--accent);color:#231a04;font-weight:700;font-size:13px;border-radius:9px;padding:2px 12px;display:flex;flex-direction:column;align-items:center;line-height:1.15;min-width:130px}
 #l3Name .st{display:inline-block;margin-top:1px;padding:0 6px;border-radius:7px;background:#231a04;color:#ffd23f;font-size:9.5px;letter-spacing:1px;line-height:13px}
 #g3dView{min-height:230px}
+body.g3dOn #inkbar,body.g3dOn #updB{display:none!important}
 #l3Labels{position:absolute;inset:0;pointer-events:none;z-index:2;direction:rtl}
 #l3Labels span{position:absolute;white-space:nowrap;font-size:9.5px;font-weight:700;color:#fff;background:rgba(13,20,48,.8);border:1px solid rgba(232,196,106,.5);border-radius:8px;padding:1px 6px;transform:translate(-50%,-50%)}
 #l3Labels span.no{color:#8d98bf;border-style:dashed;border-color:#5a6385}
-#l3Exp{position:absolute;top:8px;left:8px;z-index:3;padding:4px 10px;border-radius:14px;border:0;background:var(--accent);color:#231a04;font-weight:700;font-size:11.5px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#l3Exp{position:absolute;bottom:8px;right:8px;z-index:3;padding:4px 10px;border-radius:14px;border:0;background:var(--accent);color:#231a04;font-weight:700;font-size:11.5px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 #l3Chips{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 6px}
 #l3Chips button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:5px 3px;border-radius:10px;border:1px solid #2d3a72;background:#141d44;color:#8d98bf;line-height:1.2}
 #l3Chips button b{font-size:10.5px;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:flex;align-items:center;gap:4px}
@@ -238,7 +239,23 @@ body.fs #ver{display:none}
 .lux{margin-top:10px;font-size:13px;line-height:1.6;border-radius:12px;padding:8px 10px;background:linear-gradient(135deg,rgba(240,195,106,.22),rgba(127,216,255,.12));border:1px solid rgba(240,195,106,.55)}
 .lux h3{margin:0 0 6px;font-family:var(--display);font-size:17px;color:var(--accent)}
 .lux ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}.lux li::before{content:"✦ ";color:var(--accent)}
-#scn{grid-template-columns:repeat(4,1fr)}#scn button{font-size:13px;padding:8px 2px}
+/* ---------- home screen layout ---------- */
+.appbar{padding-top:2px}
+.abRow{display:flex;align-items:center;gap:6px;margin-left:50px}
+.abSp{flex:1}
+.abName{font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--mute)}
+.appbar h1{font-size:21px;margin-top:8px}
+.appbar .sub{font-size:12.5px;margin:2px 0 8px}
+#homeB{padding:4px 10px!important;font-size:12px!important;border-radius:20px!important}
+.pills{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:8px 0}
+.pills button,.pills .camb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px!important;font-size:11px!important;font-weight:600;border-radius:12px!important;line-height:1.2;white-space:nowrap}
+.pills i{font-style:normal;font-size:17px;line-height:1.1}
+.cta{border-radius:14px!important;font-size:15px!important;padding:12px!important;box-shadow:0 6px 18px rgba(232,196,106,.25)}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}
+.qa button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 2px!important;font-size:11.5px!important;font-weight:600;border-radius:14px!important;background:var(--panel2);line-height:1.2}
+.qa i{font-style:normal;font-size:20px;line-height:1.1}
+.secT{font-size:15px;margin:0 0 10px;color:var(--accent)}
+#scn button{font-size:13px;padding:8px 2px}
 #scn button[aria-pressed="true"],#live[aria-pressed="true"]{background:var(--accent);color:#231a04}
 #ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #inkbar{position:absolute;left:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:3}
@@ -298,8 +315,8 @@ body.fs.split .peek{display:none}
   </div>
 </div>
 <main>
-<header>
-  <div class="row" style="justify-content:space-between"><span id="modeTag" class="mtag"></span><button id="homeB">🔁 تغيير نوع العدسة</button></div>
+<header class="appbar">
+  <div class="abRow"><span id="modeTag" class="mtag"></span><button id="homeB" aria-label="تغيير نوع العدسة">🔁 تغيير</button><span class="abSp"></span><span class="abName">IHAB Vision Lab</span></div>
   <h1>جرّب عدستك قبل ما تلبسها</h1>
   <p class="sub">حرّك العدسة على المنظر، وشوف مجال الرؤية مع كل عدسة.</p>
 </header>
@@ -345,30 +362,30 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v88</div>
+  <div id="ver">v89</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
-<button class="big" id="fsGo">عرض بملء الشاشة</button>
-<div class="seg">
-  <button class="peek" style="flex:1">👆 اضغط مطوّلاً: قبل وبعد</button>
-  <button id="sumB" style="flex:1">🪪 كارت العدسة</button>
-  <button id="cmpB" style="flex:1">⚖️ قارن كارتين</button>
-</div>
-<button class="big" id="inst" hidden style="background:var(--panel2);color:var(--ink);border-color:var(--line)">📲 ثبّت المحاكي كتطبيق (ملء شاشة كامل)</button>
-<div class="grid3" id="scn" aria-label="مشاهد جاهزة">
-  <button data-s="office" aria-pressed="true">💼 المكتب</button>
-  <button data-s="car" aria-pressed="false">🚗 السواقة</button>
-  <button data-s="home" aria-pressed="false">🏠 البيت</button>
-  <button data-s="door" aria-pressed="false">🚪 جوه وبرّه</button>
-</div>
-<div class="seg">
-  <label class="camb" for="photo" style="flex:1">📷 صوّر المكان<input type="file" id="photo" accept="image/*" capture="environment" hidden></label>
-  <button id="live" style="flex:1" aria-pressed="false">🎥 كاميرا مباشرة</button>
+<div class="pills" id="scn" aria-label="المشهد">
+  <button data-s="office" aria-pressed="true"><i>💼</i>المكتب</button>
+  <button data-s="car" aria-pressed="false"><i>🚗</i>السواقة</button>
+  <button data-s="home" aria-pressed="false"><i>🏠</i>البيت</button>
+  <button data-s="door" aria-pressed="false"><i>🚪</i>جوه وبرّه</button>
+  <label class="camb" for="photo"><i>📷</i>صوّر<input type="file" id="photo" accept="image/*" capture="environment" hidden></label>
+  <button id="live" aria-pressed="false"><i>🎥</i>لايف</button>
 </div>
 <p class="sub" id="camMsg" hidden></p>
+<button class="big cta" id="fsGo">⛶ عرض بملء الشاشة</button>
+<div class="qa" aria-label="أدوات العرض">
+  <button id="g3dB"><i>🔬</i>عدستك من جوه</button>
+  <button id="sumB"><i>🪪</i>كارت العدسة</button>
+  <button id="cmpB"><i>⚖️</i>قارن كارتين</button>
+  <button class="peek"><i>👆</i>قبل وبعد</button>
+</div>
+<button class="big" id="inst" hidden style="background:var(--panel2);color:var(--ink);border-color:var(--line)">📲 ثبّت المحاكي كتطبيق (ملء شاشة كامل)</button>
 
 
 <section class="card" aria-label="اختيار العدسة">
+  <h2 class="secT">👓 اختار العدسة</h2>
   <div class="grid3" id="brands"></div>
   <div class="grid3" id="tiers" style="margin-top:8px"></div>
   <div class="seg" style="margin-top:10px">
@@ -382,7 +399,6 @@ body.fs.split .peek{display:none}
     <button data-z="mid" aria-pressed="false">🟢 متوسط</button>
     <button data-z="near" aria-pressed="false">🟠 قريب</button>
   </div>
-  <button id="g3dB" class="big" style="margin-top:8px">🔬 عدستك من جوه 3D</button>
   <p class="sub" id="cmpHint" style="margin-top:6px"></p>
 </section>
 <section class="card" id="tPanel" aria-label="العدسات المتغيرة">
@@ -425,7 +441,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 88 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 89 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -868,9 +884,9 @@ $('photo').addEventListener('change',e=>{
   img.onerror=()=>msg('الصورة دي مش راضية تفتح، جرّب صورة تانية.');
   img.src=URL.createObjectURL(f);e.target.value='';
 });
-function syncSrc(){document.querySelectorAll('#scn button').forEach(b=>b.setAttribute('aria-pressed',SRC==='scene'&&b.dataset.s===S.scene));$('live').setAttribute('aria-pressed',SRC==='live')}
+function syncSrc(){document.querySelectorAll('#scn button[data-s]').forEach(b=>b.setAttribute('aria-pressed',SRC==='scene'&&b.dataset.s===S.scene));$('live').setAttribute('aria-pressed',SRC==='live')}
 function setScene(k){stopLive();SRC='scene';srcRes();S.scene=k;buildQ();paintScene();msg('');syncSrc();draw();if(typeof tintRun==='function')tintRun()}
-$('scn').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setScene(b.dataset.s)});
+$('scn').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)setScene(b.dataset.s)});
 $('fsScene').addEventListener('click',()=>{const L=['office','car','home','door'];setScene(L[(L.indexOf(S.scene)+1)%4])});
 
 const comp=mk(2,2),smc=mk(2,2),hc=mk(2,2);
@@ -1594,7 +1610,7 @@ const SCREENS={office:[[55.5,34.5,49,26.3],[121.9,66.6,11.2,20.8]],car:[[63,58,3
 const L3API={get lenses(){return LENSES},sv:()=>isSV(),
   screens:()=>SRC==='scene'?(SCREENS[S.scene]||[]).map(([x,y,w,h])=>{const D=DX();return [(x+D)/SW,y/90,w/SW,h/90]}):null,idx:()=>S.i,nameHTML:T=>nameHTML(T),desName:T=>'تصميم '+desOf(T).ar,
   src:()=>SRC==='live'&&vid&&vid.readyState>=2?vid:sharp};
-async function g3dSync(on){window.__g3dOpen=on;$('g3d').hidden=!on;
+async function g3dSync(on){window.__g3dOpen=on;$('g3d').hidden=!on;document.body.classList.toggle('g3dOn',on);
   if(!on){if(G3D)G3D.close();return}
   try{if(!G3D){$('g3dLoad').hidden=false;$('g3dPct').textContent='';G3D=await import('./lens3d.js?v='+VER);
       $('g3dHome').onclick=()=>G3D.resetView();$('l3Exp').onclick=()=>G3D.toggleExplode();
@@ -1618,8 +1634,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=88;
-const NOTE='عدستك من جوه: العنوان واسم العدسة أصغر|زرار فكّ الطبقات صغير في الركن ومش بيغطي حاجة|أسماء المميزات بقت كاملة والطبقات مابتطلعش برا الشاشة';
+const VER=89;
+const NOTE='الواجهة الرئيسية اتنظمت: المشاهد والكاميرا في شريط واحد، وزرار ملء الشاشة، وأربع أدوات تحته|عدستك من جوه: زرار فكّ الطبقات تحت على اليمين';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
