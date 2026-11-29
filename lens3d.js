@@ -328,7 +328,7 @@ function frame(now) {
   /* names of the vision zones with their distances, on the lens itself */
   if (zonesOn && explode < 0.25) {
     const Z = API.sv() ? [[0, '🎯 منطقة الوضوح', 'لمسافة واحدة حسب مقاسك']]
-      : [[10.5, '🏔️ بعيد', 'من 3 متر لحد الأفق'], [-3.5, '💻 متوسط', '60 سم – 1.5 متر'], [-12.5, '📖 قريب', '35 – 45 سم']];
+      : [[10.5, '🚗 بعيد', 'أكتر من 2 متر'], [-3.5, '💻 متوسط', 'من 60 سم لمتر'], [-12.5, '📖 قريب', 'من 35 لـ 40 سم']];
     Z.forEach(([yy, t, d]) => {
       P.set(0, yy / 1000, FRONT + 0.0004).project(camera);
       const x = (P.x + 1) / 2 * r.width + (r.left - wr.left), y = (1 - P.y) / 2 * r.height + (r.top - wr.top);
