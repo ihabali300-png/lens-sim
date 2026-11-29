@@ -9,6 +9,51 @@ const DESIGNS = [
   { f: 'G1_Hard_Classic', C: 55 }, { f: 'G2_Soft_Multi', C: 64 }, { f: 'G3_Freeform_Back', C: 69 },
   { f: 'G4_Digital_Individual', C: 75 }, { f: 'G5_Binocular_Personal', C: 79 },
 ];
+/* single vision designs: spherical, aspheric, double aspheric, freeform —
+   wider clear centre and softer edges as the design improves (illustrative) */
+const SV_DES = [
+  { rc: 0.54, amax: 1.8, soft: 0.10 }, { rc: 0.60, amax: 1.5, soft: 0.35 },
+  { rc: 0.63, amax: 1.25, soft: 0.6 }, { rc: 0.65, amax: 1.0, soft: 0.85 },
+];
+const svCache = {};
+function svColour(a) {
+  const ss = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  const t1 = ss(0.35, 0.65, a), t2 = ss(0.85, 1.35, a);
+  const clear = [0.55, 0.8, 1, 0.18], yel = [1, 0.85, 0.1, 0.75], red = [0.95, 0.1, 0.1, 0.9];
+  return clear.map((c, k) => (c * (1 - t1) + yel[k] * t1) * (1 - t2) + red[k] * t2);
+}
+function svModel(di) {
+  if (svCache[di]) return svCache[di];
+  const D = SV_DES[di], N = 90, M = 60, pos = [], col = [], idxs = [], id = [];
+  let n = 0, clr = 0;
+  for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {
+    const x = (i / N - 0.5) * W, y = (j / M - 0.5) * H, ok = inside(x, y);
+    id.push(ok ? pos.length / 3 : -1);
+    if (!ok) continue;
+    /* blur grows with distance from the optical centre, outside the clear radius */
+    const r = Math.hypot(x / (W / 2), y / (H / 2) * 0.8), d = Math.max(0, r - D.rc), ramp = 0.15 + 0.3 * D.soft;
+    let a = D.amax * Math.min(1, Math.pow(d / ramp, 1.3));
+    const mark = (Math.abs(y) < 0.00045 && Math.abs(x) < 0.003) || (Math.abs(x) < 0.00045 && Math.abs(y) < 0.003);
+    const c = mark ? [0.05, 0.05, 0.08, 1] : svColour(a);
+    pos.push(x, y, sag(x, y)); col.push(...c); n++; if (a < 0.5) clr++;
+  }
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+    const a = id[j * (N + 1) + i], b = id[j * (N + 1) + i + 1], c = id[(j + 1) * (N + 1) + i + 1], d = id[(j + 1) * (N + 1) + i];
+    if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+    idxs.push(a, b, c, a, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idxs); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false,
+    side: THREE.DoubleSide, roughness: 0.45, metalness: 0 }));
+  m.renderOrder = 1;
+  const rim = new THREE.Line(rimGeo(), new THREE.LineBasicMaterial({ color: 0xc9d3f2 }));
+  const grp = new THREE.Group(); grp.add(m, rim); grp.userData.front = 0.0008; grp.userData.C = Math.round(clr / n * 100);
+  return (svCache[di] = grp);
+}
+
 /* coating layers, from the lens surface outward */
 export const LAYERS = [
   { k: 'hard',  ic: '💎', ar: 'ضد الخدش',          p: 0, col: 0xd6def7, off: 'من غيرها: خدوش بتبان مع الاستعمال وبتشوّش الرؤية' },
@@ -20,6 +65,7 @@ export const LAYERS = [
   { k: 'clean', ic: '💧', ar: 'ضد البصمات والمية',  p: 5, col: 0x7fe3ff, off: 'من غيرها: بصمات وبقع مية بتفضل على العدسة' },
 ];
 const DESIGN_OFF = 'من غير التصميم ده: عدسة بتصميم عادي، والجناب أضيق ومشوّشة أكتر';
+const DESIGN_OFF_SV = 'من غير التصميم ده: عدسة سفريك عادية، الوضوح في النص بس والأطراف مشوّشة';
 
 const $ = id => document.getElementById(id);
 const W = 0.054, H = 0.036, R = 0.13;                 // lens size and front curve (metres, as the models)
@@ -32,6 +78,7 @@ const cache = {}, loader = new GLTFLoader();
 
 /* ---------- lens data ---------- */
 function designOf(T) {
+  if (API.sv()) return Math.min(3, T.d || 0);
   const k = API.lenses.filter(x => x.b === T.b).indexOf(T);
   return Math.min(4, [0, 1, 2][T.b] + Math.max(0, k));
 }
@@ -152,9 +199,11 @@ function loadDesign(di, done) {
 /* ---------- state / UI ---------- */
 function T() { return API.lenses[idx]; }
 function shownDesign() { return st.design ? designOf(T()) : 0; }
+function clearPct(di) { return API.sv() ? svModel(di).userData.C : DESIGNS[di].C; }
 function refreshLens() {
   $('g3dErr').hidden = true;
   const di = shownDesign();
+  if (API.sv()) { $('g3dLoad').hidden = true; lensHolder.clear(); const g = svModel(di); lensHolder.add(g); lensFront = g.userData.front; return; }
   loadDesign(di, g => { if (shownDesign() !== di) return; lensHolder.clear(); lensHolder.add(g); lensFront = g.userData.front || 0.003; });
 }
 function chips() {
@@ -169,7 +218,7 @@ function chips() {
 }
 function stats() {
   const t = T(), n = LAYERS.filter(L => levelOf(t, L) >= 2).length;
-  $('g3dC').textContent = DESIGNS[designOf(t)].C + '%';
+  $('g3dC').textContent = clearPct(shownDesign()) + '%';
   $('g3dL').textContent = n + ' من ' + LAYERS.length;
   $('g3dA').textContent = (t.w || '').indexOf('سنتين') >= 0 ? 'سنتين' : 'سنة';
   $('l3Name').innerHTML = API.nameHTML(t);
@@ -177,7 +226,7 @@ function stats() {
 }
 function caption(k) {
   if (!k) { $('l3Cap').textContent = 'دوس على أي طبقة أو على التصميم عشان تشيله، وشوف هيحصل إيه في رؤيتك 👇'; return; }
-  if (k === 'design') { $('l3Cap').textContent = st.design ? '✓ التصميم رجع: مجال أوسع وجناب أوضح' : DESIGN_OFF; return; }
+  if (k === 'design') { $('l3Cap').textContent = st.design ? '✓ التصميم رجع: مجال أوسع وجناب أوضح' : (API.sv() ? DESIGN_OFF_SV : DESIGN_OFF); return; }
   const L = LAYERS.find(x => x.k === k);
   $('l3Cap').textContent = st[k] ? '✓ ' + L.ar + ' رجعت تحميك' : L.off;
 }
@@ -246,7 +295,7 @@ function preview() {
   x.drawImage(src, (W2 - dw) / 2, (H2 - dh) / 2, dw, dh);
   const t = T(), I = k => { const L = LAYERS.find(l => l.k === k), lv = levelOf(t, L); return lv < 2 || !st[k] ? 1 : (5 - lv) * 0.08; };
   /* lens design: blurred sides, wider clear zone for better designs */
-  const C = DESIGNS[shownDesign()].C / 100, cw = W2 * (0.18 + 0.55 * (C - 0.5) / 0.3);
+  const C = clearPct(shownDesign()) / 100, cw = W2 * Math.min(0.95, API.sv() ? 0.35 + 0.9 * (C - 0.4) : 0.18 + 0.55 * (C - 0.5) / 0.3);
   TMP.width = W2 >> 2; TMP.height = H2 >> 2;
   const tx = TMP.getContext('2d'); tx.filter = 'blur(2px)'; tx.drawImage(cv, 0, 0, TMP.width, TMP.height); tx.filter = 'none';
   ['L', 'R'].forEach(side => {

@@ -81,7 +81,6 @@ body.fs #hint{bottom:auto;top:10px}
 #fsbar.t1{gap:5px}#fsbar.t1 button{padding:5px 8px}#fsbar.t1 #fsName{padding:5px 9px}
 #fsbar.t2 #fsDes small{display:none}#fsbar.t2 #fsDesI svg{width:30px;height:24px}
 #fsbar.t3 #fsBrand .bn{display:none}#fsbar.t3 #fsName{font-size:13px}
-body.sv #g3dB{display:none}
 #g3d{position:fixed;inset:0;z-index:3500;background:#0d1430;color:#fff;display:flex;flex-direction:column;direction:rtl;padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
 #g3d[hidden]{display:none!important}
 .g3dTop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 6px}
@@ -329,7 +328,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v81</div>
+  <div id="ver">v82</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <button class="big" id="fsGo">عرض بملء الشاشة</button>
@@ -409,7 +408,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 81 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 82 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1573,7 +1572,7 @@ function setMode(m){
 /* ---------- start screen + back button ---------- */
 /* "your lens from the inside" 3D viewer: three.js and each model load only when needed */
 let G3D=null;
-const L3API={get lenses(){return LENS_PAL},idx:()=>S.i,nameHTML:T=>nameHTML(T),desName:T=>'تصميم '+desOf(T).ar,
+const L3API={get lenses(){return LENSES},sv:()=>isSV(),idx:()=>S.i,nameHTML:T=>nameHTML(T),desName:T=>'تصميم '+desOf(T).ar,
   src:()=>SRC==='live'&&vid&&vid.readyState>=2?vid:sharp};
 async function g3dSync(on){window.__g3dOpen=on;$('g3d').hidden=!on;
   if(!on){if(G3D)G3D.close();return}
@@ -1581,7 +1580,7 @@ async function g3dSync(on){window.__g3dOpen=on;$('g3d').hidden=!on;
       $('g3dHome').onclick=()=>G3D.resetView();$('l3Exp').onclick=()=>G3D.toggleExplode();
       $('l3Prv').onclick=()=>G3D.step(-1);$('l3Nxt').onclick=()=>G3D.step(1)}
     if(!$('g3d').hidden)G3D.open(L3API)}catch(e){$('g3dLoad').hidden=true;$('g3dErr').hidden=false}}
-$('g3dB').addEventListener('click',()=>goHash('pal-3d'));
+$('g3dB').addEventListener('click',()=>goHash(MODE+'-3d'));
 $('g3dX').addEventListener('click',()=>history.back());
 function goHash(h){if(location.hash.slice(1)!==h)location.hash=h;else route()}
 function route(){
@@ -1591,7 +1590,7 @@ function route(){
     const full=h.endsWith('-full'),inFs=document.body.classList.contains('fs');
     if(full&&!inFs)doEnterFs();else if(!full&&inFs)doExitFs();
   } else {if(document.body.classList.contains('fs'))doExitFs();$('home').hidden=false}
-  g3dSync(h==='pal-3d');
+  g3dSync(h.endsWith('-3d'));
 }
 window.addEventListener('hashchange',route);
 document.querySelectorAll('#home [data-m]').forEach(b=>b.addEventListener('click',()=>goHash(b.dataset.m)));
@@ -1599,8 +1598,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=81;
-const NOTE='شاشة جديدة: عدستك من جوه 3D، التصميم وفوقه طبقات الحماية|فكّ الطبقات، وشيل أي طبقة وشوف تأثيرها على رؤيتك|تقدر تقلّب بين كل عدسات البروجرسيف';
+const VER=82;
+const NOTE='عدستك من جوه 3D بقت في السنجل فيجن كمان|تصميم كل عدسة سنجل وطبقاتها، وتأثير شيل أي طبقة على رؤيتك';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
