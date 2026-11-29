@@ -199,6 +199,16 @@ body.prem .qa button,body.prem .pills button,body.prem .pills .camb{position:rel
 .tPick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tPick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px;border-radius:18px;background:#16204a;border:1px solid #2d3a72;color:#fff;font-size:16px;font-weight:700}
 .tPick button i{font-style:normal;font-size:38px}.tPick button small{font-size:12px;color:#a4b0d6;font-weight:500}
+.tPick.t3{grid-template-columns:1fr}.tPick.t3 button{flex-direction:row;justify-content:flex-start;gap:14px;padding:14px 18px}.tPick.t3 button i{font-size:30px}
+.tPick button.on{border-color:#e8c46a;background:rgba(232,196,106,.15)}
+.tBack{display:block;margin:16px auto 0;background:none!important;border:0!important;color:#a4b0d6!important;font-size:13px}
+.tRes{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px auto 14px;padding:16px 22px;border-radius:20px;background:linear-gradient(135deg,#f3d27a,#c9973a);color:#231a04;box-shadow:0 10px 30px rgba(232,196,106,.35);animation:spPop .6s cubic-bezier(.2,1.4,.4,1) both;width:fit-content}
+.tRes .fl{font-size:26px}.tRes b{font-size:24px}.tRes .st{background:#231a04;color:#ffd23f;border-radius:8px;padding:0 8px;letter-spacing:1.5px;font-size:13px}.tRes small{font-size:12.5px;font-weight:600}
+.tWhy{list-style:none;padding:0;margin:0 0 16px;display:flex;flex-direction:column;gap:7px}
+.tWhy li{background:#16204a;border:1px solid #2d3a72;border-radius:12px;padding:9px 12px;font-size:14px}
+.tAct{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tAct button{padding:13px!important;border-radius:14px!important;font-size:15px!important;font-weight:700}
+.tAct .go{background:#e8c46a!important;color:#231a04!important;border:0!important}
+.tAlt{display:block;width:100%;margin-top:10px;padding:10px!important;border-radius:12px!important;font-size:13px!important;background:transparent!important;border:1px dashed #e8c46a!important;color:#e8c46a!important}
 .tBrand{margin:0 0 14px}.tBrand h3{font-size:15px;margin:0 0 8px;color:#dce4fb}
 .tLens{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tLens button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;background:#16204a;border:1px solid #2d3a72;color:#fff;line-height:1.2}
@@ -372,7 +382,7 @@ body.fs.split .peek{display:none}
 <div id="focusRing"></div>
 <div id="tour" hidden>
   <div class="tTop"><span id="tStep"></span><button id="tEnd" aria-label="إنهاء العرض">✕</button></div>
-  <div class="tDots"><i></i><i></i><i></i><i></i></div>
+  <div class="tDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="tBody"></div>
 </div>
 <div id="tBar" hidden><span id="tBarT"></span><button id="tPrev">▶ رجوع</button><button id="tNext"></button></div>
@@ -454,7 +464,7 @@ body.fs.split .peek{display:none}
     <button id="noLensB" aria-pressed="false">👓 بدون عدسة</button>
   </div>
   <div id="depTag"></div>
-  <div id="ver">v123</div>
+  <div id="ver">v124</div>
   <div id="hint">اسحب العدسة · دوس على أي منطقة تتلوّن</div>
 </div>
 <div class="pills" id="scn" aria-label="المشهد">
@@ -466,7 +476,7 @@ body.fs.split .peek{display:none}
   <button id="live" aria-pressed="false"><i>🎥</i>لايف</button>
 </div>
 <p class="sub" id="camMsg" hidden></p>
-<button class="big" id="tourB">🎬 ابدأ العرض للعميل</button>
+<button class="big" id="tourB">🎯 اعرف أنسب عدسة ليك</button>
 <button class="big cta" id="fsGo">⛶ عرض بملء الشاشة</button>
 <div class="qa" aria-label="أدوات العرض">
   <button id="g3dB"><i>🔬</i>عدستك من جوه</button>
@@ -543,7 +553,7 @@ body.fs.split .peek{display:none}
   <p><label for="des">تصميم العدسة الأولى:</label></p>
   <select id="des" style="width:100%"><option value="-1">تلقائي حسب الفئة</option><option value="0">سفريك</option><option value="1">أسفريك</option><option value="2">دبل أسفريك</option><option value="3">فري فورم</option></select>
   <p id="rxLine" style="color:var(--ink)"></p>
-  <p>نسخة 123 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
+  <p>نسخة 124 · العرض توضيحي للمقارنة بين العدسات، ومساحات الرؤية مرسومة بشكل مبسّط وليست قياسات رسمية من المصنع.</p>
 </details>
 </main>
 <div id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmT">
@@ -1683,29 +1693,61 @@ $('tDots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(!b)r
 document.querySelectorAll('.sunB').forEach(b=>b.addEventListener('click',()=>{S.sun={auto:'sun',sun:'shade',shade:'auto'}[S.sun];tintPanel();tintRun()}));
 document.querySelectorAll('.spdB').forEach(b=>b.addEventListener('click',()=>{S.spd={1:5,5:20,20:1}[S.spd];tintPanel()}));
 $('fsTint').addEventListener('click',()=>{$('tPanel').classList.toggle('pop')});
-/* customer presentation: 1 your day · 2 your lens · 3 lens from the inside · 4 your card */
-const TOUR={on:false,step:0};
-const TSTEPS=['يومك','عدستك','عدستك من جوه','كارتك'];
-function tDots(){document.querySelectorAll('.tDots i').forEach((d,k)=>d.classList.toggle('on',k<=TOUR.step));$('tStep').textContent='الخطوة '+(TOUR.step+1)+' من 4 · '+TSTEPS[TOUR.step]}
-function tourGo(n){TOUR.step=n;const T=()=>LENSES[S.i];
-  $('sum').hidden=true;
-  if(n<=1){if(location.hash.endsWith('-3d'))history.back();$('tBar').hidden=true;$('tour').hidden=false;tDots();
-    if(n===0){$('tBody').innerHTML='<h2>يومك بيعدّي فين أكتر؟</h2><p class="s">اختار المكان اللي بتقضي فيه أغلب وقتك</p><div class="tPick">'+
-      [['office','💼','المكتب','شاشة وورق'],['car','🚗','السواقة','طريق وتابلوه'],['home','🏠','البيت','تلفزيون وموبايل'],['door','🚪','جوه وبرّه','شمس وضل']].map(([k,i,t,d])=>'<button data-k="'+k+'"><i>'+i+'</i>'+t+'<small>'+d+'</small></button>').join('')+'</div>';
-      $('tBody').querySelectorAll('button').forEach(b=>b.onclick=()=>{TOUR.scene=b.dataset.k;setScene(b.dataset.k,true);tourGo(1)})}
-    else{$('tBody').innerHTML='<h2>اختار عدستك</h2><p class="s">'+(isSV()?'👓 عدسات سنجل فيجن':'🔭 عدسات بروجرسيف')+'</p>'+BRANDS.map((B,bi)=>{const ls=LENSES.map((t,i)=>[t,i]).filter(([t])=>t.b===bi);if(!ls.length)return '';
-        return '<div class="tBrand"><h3>'+['🇰🇷','🇯🇵','🇩🇪'][bi]+' '+B.ar+' · '+B.from+'</h3><div class="tLens">'+ls.map(([t,i])=>'<button data-i="'+i+'" class="'+(i===S.i?'on':'')+'"><b>'+t.ar+'</b><span class="st">'+'★'.repeat(tierStars(t))+'</span><small>'+desOf(t).ar+'</small></button>').join('')+'</div></div>'}).join('');
-      $('tBody').querySelectorAll('.tLens button').forEach(b=>b.onclick=()=>{S.i=+b.dataset.i;S.cmp=-1;S.cmpOn=false;render();tourGo(2)})}
+/* customer presentation: 5 quick questions → the most suitable lens for him, then see it inside and take the card */
+const TOUR={on:false,step:0,a:{}};
+const TQ=()=>[
+ {k:'scr',q:'بتقعد على الشاشات أد إيه في اليوم؟',s:'موبايل، كمبيوتر، تلفزيون',o:[['low','📵','أقل من ساعتين'],['mid','📱','من 2 لـ 5 ساعات'],['high','💻','أكتر من 5 ساعات']]},
+ {k:'day',q:'يومك بيعدّي فين أكتر؟',s:'وهنوريك العدسة في نفس المكان',o:[['office','💼','مكتب'],['car','🚗','سواقة كتير'],['home','🏠','البيت'],['door','☀️','برّه في الشمس']]},
+ isSV()?{k:'edge',q:'بتحس بتشويش لما تبص من طرف النضارة؟',s:'من غير ما تلف راسك',o:[['yes','😣','أيوه بيضايقني'],['some','🙂','أحياناً'],['no','😌','لأ خالص']]}
+       :{k:'edge',q:'أول مرة تلبس نضارة بروجرسيف؟',s:'عدسة بعيد وقريب في نفس الوقت',o:[['yes','🆕','أيوه أول مرة'],['before','🔁','لبستها قبل كده'],['hard','😣','لبستها وتعبت معاها']]},
+ {k:'env',q:'بتتعرض لتراب أو بتخرج من التكييف للحر كتير؟',s:'الشبورة والتراب على العدسة',o:[['often','🌪️','كتير'],['some','🌤️','أحياناً'],['rare','🏢','نادراً']]},
+ {k:'pri',q:'إيه أهم حاجة عندك في العدسة؟',s:'مفيش إجابة غلط',o:[['price','💰','السعر الأوفر'],['bal','⚖️','توازن بين السعر والجودة'],['best','💎','أعلى راحة وجودة']]}];
+function tDots(){const n=TOUR.step;document.querySelectorAll('.tDots i').forEach((d,k)=>d.classList.toggle('on',k<=n));$('tStep').textContent=n<5?'سؤال '+(n+1)+' من 5':'✨ أنسب عدسة ليك'}
+/* score every lens against the answers */
+function tourPick(){const A=TOUR.a,lv=(t,k)=>(t.p||[])[k]||0,ar=t=>t.lv==='متقدمة جداً'?5:t.lv==='متقدمة'?4:3,di=t=>DESIGNS.indexOf(desOf(t));
+  const w={blue:{low:.4,mid:1,high:1.8}[A.scr],uv:A.day==='door'?1.6:A.day==='car'?1:.4,ar:(A.day==='car'?1.6:.6)+(A.scr==='high'?.6:0),
+    fog:{often:1.2,some:.6,rare:.2}[A.env],dust:{often:1.2,some:.6,rare:.2}[A.env],hard:.6,clean:.5,
+    des:{yes:2.2,before:1.2,hard:3,some:1.2,no:.6}[A.edge]};
+  /* budget picks the price range, the answers pick how far up inside it */
+  const byP=LENSES.map((t,i)=>({i,t})).sort((a,b)=>a.t.pr-b.t.pr),n=byP.length,third=Math.ceil(n/3);
+  const band={price:byP.slice(0,third+1),bal:byP.slice(Math.floor(n/3),Math.floor(n/3)+third+1),best:byP.slice(n-third)}[A.pri];
+  const need=({low:0,mid:.5,high:1}[A.scr]+{home:0,office:.5,door:.8,car:1}[A.day]+{no:0,some:.5,before:.4,yes:.8,hard:1}[A.edge]+{rare:0,some:.5,often:1}[A.env])/4;
+  const best=band[Math.min(band.length-1,Math.round(need*(band.length-1)))];
+  const why=[];const add=(c,txt)=>{if(c&&why.length<4)why.push(txt)};
+  add(w.blue>=1&&lv(best.t,1)>=3,'🔵 فلتر قوي للضوء الأزرق لوقتك الطويل على الشاشات');
+  add(w.des>=2&&di(best.t)>=1,isSV()?'🎯 تصميم '+desOf(best.t).ar+': وضوح أوسع على الأطراف':'🎯 تصميم '+desOf(best.t).ar+': ممر أوسع وتعوّد أسرع');
+  add(A.day==='car','✨ مضاد انعكاس يقلل لمعة الطريق والعربيات بالليل');
+  add(A.day==='door'&&lv(best.t,2)>=3,'☀️ حماية UV لعينك وانت برّه');
+  add(A.env==='often'&&lv(best.t,3)>=3,'🌫️ مقاومة للشبورة والتراب، مسح أقل طول اليوم');
+  add(A.pri==='price','💰 أوفر اختيار يغطي احتياجاتك');
+  add(A.pri==='best','💎 أعلى راحة في الفئة');
+  add(true,'🛡️ '+best.t.w);
+  const same=LENSES.filter(x=>x.b===best.t.b),up=same[same.indexOf(best.t)+1];
+  return {best,why,alt:up&&A.pri!=='best'?LENSES.indexOf(up):-1}}
+function tourGo(n){TOUR.step=n;$('sum').hidden=true;
+  if(n<=5){if(location.hash.endsWith('-3d'))history.back();$('tBar').hidden=true;$('tour').hidden=false;tDots();
+    if(n<5){const Q=TQ()[n];
+      $('tBody').innerHTML='<h2>'+Q.q+'</h2><p class="s">'+Q.s+'</p><div class="tPick'+(Q.o.length===3?' t3':'')+'">'+Q.o.map(([k,i,t])=>'<button data-k="'+k+'" class="'+(TOUR.a[Q.k]===k?'on':'')+'"><i>'+i+'</i>'+t+'</button>').join('')+'</div>'+(n?'<button class="tBack">▶ السؤال اللي قبله</button>':'');
+      $('tBody').querySelectorAll('.tPick button').forEach(b=>b.onclick=()=>{TOUR.a[Q.k]=b.dataset.k;if(Q.k==='day')setScene(b.dataset.k,true);setTimeout(()=>tourGo(n+1),160)});
+      const bk=$('tBody').querySelector('.tBack');if(bk)bk.onclick=()=>tourGo(n-1)}
+    else{const R=tourPick(),t=R.best.t;S.i=R.best.i;S.cmp=-1;S.cmpOn=false;render();
+      $('tBody').innerHTML='<h2>أنسب عدسة ليك</h2><div class="tRes"><span class="fl">'+['🇰🇷','🇯🇵','🇩🇪'][t.b]+'</span><b>'+full(t)+'</b><span class="st">'+'★'.repeat(tierStars(t))+'</span><small>'+desOf(t).ar+(adaptTxt(t)?' · التعوّد '+adaptTxt(t):'')+'</small></div>'+
+        '<ul class="tWhy">'+R.why.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
+        '<div class="tAct"><button id="tSee" class="go">🔬 شوفها من جوه</button><button id="tCard">🪪 كارتك</button></div>'+
+        (R.alt>=0?'<button class="tAlt" id="tAlt">⬆️ ولو حابب أعلى: '+full(LENSES[R.alt])+'</button>':'')+'<button class="tBack">↩ أعد الأسئلة</button>';
+      $('tSee').onclick=()=>tourGo(6);$('tCard').onclick=()=>tourGo(7);
+      if(R.alt>=0)$('tAlt').onclick=()=>{S.i=R.alt;render();tourGo(6)};
+      $('tBody').querySelector('.tBack').onclick=()=>{TOUR.a={};tourGo(0)}}
     return}
-  $('tour').hidden=true;$('tBar').hidden=false;
-  if(n===2){if(!location.hash.endsWith('-3d'))goHash(MODE+'-3d');$('tBarT').textContent='3 من 4 · '+full(T());$('tNext').textContent='كارتك ◀';$('tPrev').hidden=false}
-  else{if(location.hash.endsWith('-3d'))history.back();setTimeout(()=>$('sumB').click(),250);$('tBarT').textContent='4 من 4 · كارت عدستك';$('tNext').textContent='✓ إنهاء';$('tPrev').hidden=false}}
-function tourStart(){TOUR.on=true;document.body.classList.add('tourOn');tourGo(0)}
+  $('tour').hidden=true;$('tBar').hidden=false;$('tPrev').textContent='▶ النتيجة';
+  if(n===6){if(!location.hash.endsWith('-3d'))goHash(MODE+'-3d');$('tBarT').textContent=full(LENSES[S.i]);$('tNext').textContent='كارتك ◀'}
+  else{if(location.hash.endsWith('-3d'))history.back();setTimeout(()=>$('sumB').click(),250);$('tBarT').textContent='كارت عدستك';$('tNext').textContent='✓ إنهاء'}}
+function tourStart(){TOUR.on=true;TOUR.a={};document.body.classList.add('tourOn');tourGo(0)}
 function tourEnd(){TOUR.on=false;document.body.classList.remove('tourOn');$('tour').hidden=true;$('tBar').hidden=true;$('sum').hidden=true;if(location.hash.endsWith('-3d'))history.back()}
 $('tourB').addEventListener('click',tourStart);
 $('tEnd').addEventListener('click',tourEnd);
-$('tNext').addEventListener('click',()=>{if(TOUR.step>=3)tourEnd();else tourGo(TOUR.step+1)});
-$('tPrev').addEventListener('click',()=>tourGo(Math.max(0,TOUR.step-1)));
+$('tNext').addEventListener('click',()=>{if(TOUR.step>=7)tourEnd();else tourGo(7)});
+$('tPrev').addEventListener('click',()=>tourGo(5));
 /* premium mode (experimental) */
 var PREM=false;try{PREM=localStorage.getItem('premium')==='1'}catch(_){}
 function premUi(){document.body.classList.toggle('prem',PREM);$('premB').setAttribute('aria-pressed',PREM)}
@@ -1819,8 +1861,8 @@ $('homeB').addEventListener('click',()=>{if(location.hash)history.back();else $(
 
 route();
 /* auto-update: if GitHub has a newer copy than the one cached on the phone, reload it */
-const VER=123;
-const NOTE='جديد: زرار 🎬 ابدأ العرض للعميل، بيمشّي العميل في 4 خطوات: يومك، عدستك، عدستك من جوه، كارتك';
+const VER=124;
+const NOTE='🎯 اعرف أنسب عدسة ليك: 5 أسئلة سريعة للعميل، وبعدها أنسب عدسة ليه وليه هي بالذات|من النتيجة: شوفها من جوه 3D، أو طلّع كارته';
 (function(){try{let e=new URLSearchParams(location.search).get('ed');if(e)localStorage.setItem('ed',e);else e=localStorage.getItem('ed');
  const t=$('edTag');if(e==='pro'){t.textContent='✦ PRO · S23 Ultra';t.style.cssText+=';background:linear-gradient(90deg,#e8c46a,#c79a3a);color:#0d1430'}
  else if(e==='friend'){t.textContent='S24 Ultra';t.style.cssText+=';background:rgba(120,150,255,.18);color:#b9c8ff;border:1px solid #4a5ea8'}else return;t.hidden=false;document.title=e==='pro'?'IHAB Vision Lab Pro':'IHAB Vision Lab'}catch(_){}})();
