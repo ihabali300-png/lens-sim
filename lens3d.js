@@ -182,6 +182,8 @@ function prepare(gltf) {
       side: THREE.DoubleSide, roughness: 0.45, metalness: 0 });
     o.renderOrder = 1;
   });
+  /* the models' front (convex) face points away from the viewer: turn them so the front faces the coatings */
+  root.rotation.y = Math.PI; root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3());
   root.position.set(-c.x, -c.y, 0);
   const g = new THREE.Group(); g.add(root); g.userData.front = box.max.z;
