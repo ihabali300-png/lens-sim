@@ -293,8 +293,11 @@ function frame(now) {
   if (Math.abs(explode - pe) > 1e-4 && !userMoved) {
     /* side view with a long lens: every layer is seen edge-on, like a true profile */
     const fov = 32 - 22 * explode; camera.fov = fov; camera.updateProjectionMatrix();
-    const d = baseD * (1 + explode * 0.06) * Math.tan(16 * Math.PI / 180) / Math.tan(fov / 2 * Math.PI / 180), dir = viewDir(explode).normalize();
-    controls.target.set(0, 0, 0.004 + explode * 0.013);
+    /* fit the whole exploded stack (lens + 7 coatings) inside the view, whatever the screen shape */
+    const tf = Math.tan(fov / 2 * Math.PI / 180), z0 = -0.012, z1 = lensFront + 0.0062 + 6 * 0.0096 + 0.004;
+    const dSide = Math.max(0.021 / tf, (z1 - z0) / 2 / (tf * camera.aspect)) * 1.12;
+    const d = baseD * (1 - explode) * Math.tan(16 * Math.PI / 180) / tf + dSide * explode, dir = viewDir(explode).normalize();
+    controls.target.set(0, 0, 0.004 * (1 - explode) + explode * ((z0 + z1) / 2));
     camera.position.copy(dir.multiplyScalar(d)).add(controls.target);
   }
   const t = T(), lab = $('l3Labels'), r = renderer.domElement.getBoundingClientRect(), wr = $('g3dView').getBoundingClientRect();
