@@ -148,7 +148,7 @@ fun Lens3DScreen(st: AppState) {
                     })
                 LaunchedEffect(Unit) { v.onLabels = { l -> labels = l } }
                 labels.forEach { lb ->
-                    Column(Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { p.place(lb.x.roundToInt() - p.width / 2, lb.y.roundToInt() - p.height / 2) } }
+                    Column(Modifier.layout { m, c -> val p = m.measure(c.copy(minWidth = 0, minHeight = 0)); layout(c.maxWidth, c.maxHeight) { p.place(lb.x.roundToInt() - p.width / 2, lb.y.roundToInt() - p.height / 2) } }
                         .alpha(lb.alpha.coerceIn(0f, 1f))
                         .clip(RoundedCornerShape(if (lb.zone) 6.dp else 8.dp)).background(Color(if (lb.zone) 0x8C0A1028 else 0xCC0D1430))
                         .then(if (lb.zone) Modifier else Modifier.border(1.dp, if (lb.has) C.gold.copy(alpha = .5f) else Color(0xFF5A6385), RoundedCornerShape(8.dp)))
