@@ -9,7 +9,6 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Picture
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
@@ -264,6 +263,10 @@ fun fullSW(w: Float, h: Float, split: Boolean): Float {
 
 private val fpaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
+/* the composed view as a bitmap (drawn many times with different bends) */
+private class Pic(val b: Bitmap)
+private fun Canvas.drawPic(p: Pic) = drawBitmap(p.b, 0f, 0f, fpaint)
+
 /* lens outline in scene units */
 private fun lensPoly(p: SimP): Path {
     val path = Path(); val a0 = p.lw * p.k; val b0 = p.lh * p.k
@@ -324,9 +327,14 @@ fun zoneAt(p: SimP, f: Fit, px: Float, py: Float): Int {
 }
 
 /* ---------- drawing ---------- */
-private class Bufs { var a: Bitmap? = null; var b: Bitmap? = null; var c: Bitmap? = null; var d: Bitmap? = null }
-private val bufs = Bufs()
-private fun buf(cur: Bitmap?, w: Int, h: Int): Bitmap = if (cur != null && cur.width == w && cur.height == h && !cur.isRecycled) cur.also { it.eraseColor(0) } else Bitmap.createBitmap(max(1, w), max(1, h), Bitmap.Config.ARGB_8888)
+/* reusable bitmaps, one per use within a frame (a bitmap drawn to the screen must not change again in the same frame) */
+private val pool = HashMap<String, Bitmap>()
+private val compKeys = HashMap<String, Any>()
+private fun buf(key: String, w: Int, h: Int): Bitmap {
+    val cur = pool[key]
+    if (cur != null && cur.width == w && cur.height == h && !cur.isRecycled) { cur.eraseColor(0); return cur }
+    return Bitmap.createBitmap(max(1, w), max(1, h), Bitmap.Config.ARGB_8888).also { pool[key] = it }
+}
 
 /* one blur level shown through its mask: blur level drawn at 4·SW×360, cut by the mask, like the web "tmp" canvas */
 private fun masked(b: Bitmap, m: Bitmap, sw: Float): Bitmap {
@@ -352,18 +360,27 @@ fun drawSim(c: Canvas, w: Float, h: Float, p: SimP, sc: Scene, f: Fit, labels: B
 
 private fun drawPanel(c: Canvas, W: Float, H: Float, p: SimP, sc: Scene, f: Fit, labels: Boolean, fsSplit: Boolean) {
     val x0 = f.x0; val pw = min(f.pw, W - x0); val s = f.sc
-    val mk = buildMasks(p, sc)
-    val t1 = masked(sc.b1, mk.m1, sc.sw); val t2 = masked(sc.b2, mk.m2, sc.sw)
     val dst = RectF(f.ox, f.oy, f.ox + sc.sw * s, f.oy + G.SH * s)
-    // the composed view (sharp + both blur levels) is kept as a picture, so the lens can redraw it bent and magnified
-    val pic = Picture(); val pc = pic.beginRecording(W.toInt().coerceAtLeast(1), H.toInt().coerceAtLeast(1))
-    if (p.fs) { pc.drawBitmap(sc.b2, null, RectF(x0, 0f, x0 + pw, H), fpaint); pc.drawRect(x0, 0f, x0 + pw, H, Paint().apply { color = argb(.45f, 8, 12, 30) }) }
-    pc.drawBitmap(sc.sharp, null, dst, fpaint); pc.drawBitmap(t1, null, dst, fpaint); pc.drawBitmap(t2, null, dst, fpaint)
-    pic.endRecording()
+    // the composed view (sharp + both blur levels) as one picture, so the lens can redraw it bent and magnified;
+    // rebuilt only when something that changes it changed (not while only the eye or the tint moves)
+    val pk = if (x0 > 0f) "1" else "0"
+    val key = listOf(p.copy(eyeX = 0f, eyeY = 0f, swimA = 0f, swimPh = 0f, dk = 0f, tint = 0, peekName = null, ffP = 0f, ffA = 0f, tintLine = false), System.identityHashCode(sc), W, H, f)
+    var comp = pool["comp$pk"]
+    if (comp == null || compKeys[pk] != key || comp.width != W.toInt().coerceAtLeast(1) || comp.height != H.toInt().coerceAtLeast(1)) {
+        val mk = buildMasks(p, sc)
+        val t1 = masked(sc.b1, mk.m1, sc.sw); val t2 = masked(sc.b2, mk.m2, sc.sw)
+        comp = buf("comp$pk", W.toInt().coerceAtLeast(1), H.toInt().coerceAtLeast(1))
+        val pc = Canvas(comp)
+        pc.clipRect(x0, 0f, x0 + pw, H)
+        pc.drawColor(0xFF05081A.toInt())
+        if (p.fs) { pc.drawBitmap(sc.b2, null, RectF(x0, 0f, x0 + pw, H), fpaint); pc.drawRect(x0, 0f, x0 + pw, H, Paint().apply { color = argb(.45f, 8, 12, 30) }) }
+        pc.drawBitmap(sc.sharp, null, dst, fpaint); pc.drawBitmap(t1, null, dst, fpaint); pc.drawBitmap(t2, null, dst, fpaint)
+        compKeys[pk] = key
+    }
+    val pic = Pic(comp!!)
 
     val save0 = c.save(); c.clipRect(x0, 0f, x0 + pw, H)
-    c.drawColor(0xFF05081A.toInt())
-    c.drawPicture(pic)
+    c.drawBitmap(comp, 0f, 0f, fpaint)
     val r = p.e
     if (r.on && r.cyl != 0f && cylEff(r) > .02f) astig(c, pic, p, f, x0, pw, H)
     if (p.noLens) {
@@ -455,29 +472,29 @@ private fun scenePill(c: Canvas, str: String, x0: Float, y0: Float, s: Float) {
 }
 
 /* uncorrected astigmatism (only outside the lens shows it in the end; the lens redraws the corrected view) */
-private fun astig(c: Canvas, pic: Picture, p: SimP, f: Fit, x0: Float, pw: Float, H: Float) {
+private fun astig(c: Canvas, pic: Pic, p: SimP, f: Fit, x0: Float, pw: Float, H: Float) {
     val r = p.e; val cy = abs(r.cyl); val e = cylEff(r); val a = r.axis * PI / 180; val dx = cos(a).toFloat(); val dy = -sin(a).toFloat(); val u = f.sc
     val len = (if (cy <= 1) e * .9f else .63f + (e - .7f) * .55f) * u
     val amix = if (cy <= 1) .25f + .5f * cy * cy else min(1f, .75f + .1f * (cy - 1))
     val sw = ceil(pw / 2).toInt(); val sh = ceil(H / 2).toInt()
-    val smc = buf(bufs.a, sw, sh); bufs.a = smc
+    val smc = buf("smc" + (if (x0 > 0f) 1 else 0), sw, sh)
     val g = Canvas(smc); val nn = if (cy <= 1) 4 else min(10, 5 + (cy * 1.5f).roundToInt())
     for (k in 0 until nn) {
         val t = (k / (nn - 1f) - .5f) * len
         val ls = g.saveLayerAlpha(null, (255f / (k + 1)).roundToInt())
-        g.scale(.5f, .5f); g.translate(-x0 + dx * t, dy * t); g.drawPicture(pic)
+        g.scale(.5f, .5f); g.translate(-x0 + dx * t, dy * t); g.drawPic(pic)
         g.restoreToCount(ls)
     }
     c.drawBitmap(smc, null, RectF(x0, 0f, x0 + sw * 2, sh * 2f), Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = (amix * (.7f + .3f * min(1f, e)) * 255).roundToInt() })
     if (cy > 1) {
         val gh = if (cy <= 2.5f) .07f + .08f * (cy - 1) / 1.5f else min(.28f, .15f + .05f * (cy - 2.5f)); val off = (.7f + .45f * e) * u
         val ls = c.saveLayerAlpha(null, (gh * (.6f + .4f * min(1f, e / 1.5f)) * 255).roundToInt())
-        c.translate(dx * off, dy * off); c.drawPicture(pic); c.restoreToCount(ls)
+        c.translate(dx * off, dy * off); c.drawPic(pic); c.restoreToCount(ls)
     }
 }
 
 /* inside the lens: magnification / minification, the bend past the clear zone, edge softness and the coating look */
-private fun interior(c: Canvas, pic: Picture, p: SimP, f: Fit, W: Float, H: Float) {
+private fun interior(c: Canvas, pic: Pic, p: SimP, f: Fit, W: Float, H: Float) {
     val (mA, mP) = magXY(p); val s = f.sc
     val cx = f.x(p.gx); val cy = f.y(p.gy); val axDeg = -p.e.axis.toFloat()
     val Rx = p.lw * p.k * s; val Ry = p.lh * p.k * s
@@ -500,7 +517,7 @@ private fun interior(c: Canvas, pic: Picture, p: SimP, f: Fit, W: Float, H: Floa
                 path.fillType = Path.FillType.EVEN_ODD; cv.clipPath(path)
                 if (p.swimA > 0 && wg > 0) { val q = p.swimA * wg * p.k * s; cv.translate(q * sin(p.swimPh), q * .45f * sin(p.swimPh * 1.37f + .6f)) }
                 cv.translate(cx, cy); cv.rotate(axDeg); cv.scale(mA * fc, mP * fc); cv.rotate(-axDeg); cv.translate(-cx, -cy)
-                cv.drawPicture(pic); cv.restoreToCount(c2)
+                cv.drawPic(pic); cv.restoreToCount(c2)
             }
             for (n in nr downTo 1) {
                 val tt = t0 + (1 - t0) * n / nr; val ti = t0 + (1 - t0) * (n - 1) / nr; val tm = (t0 + (1 - t0) * (n - .5f) / nr - t0) / (1 - t0)
@@ -515,7 +532,8 @@ private fun interior(c: Canvas, pic: Picture, p: SimP, f: Fit, W: Float, H: Floa
     // edge softness: a light blur from between the clear centre and the rim, growing toward the edge
     val bx = max(0f, floor(cx - Rx)); val by = max(0f, floor(cy - Ry)); val bw = min(W, ceil(cx + Rx)) - bx; val bh = min(H, ceil(cy + Ry)) - by
     val q = 5f; val qw = ceil(bw / q).toInt(); val qh = ceil(bh / q).toInt()
-    val e0b = if (bw > 8 && bh > 8) buf(bufs.b, qw, qh).also { bufs.b = it } else null
+    val pk = if (f.x0 > 0f) 1 else 0
+    val e0b = if (bw > 8 && bh > 8) buf("e0$pk", qw, qh) else null
     if (e0b != null) { val e0 = Canvas(e0b); e0.scale(1 / q, 1 / q); e0.translate(-bx, -by); rings(e0) }
     val cl = c.save(); c.clipPath(lp)
     for ((side, t) in halves) {
@@ -523,7 +541,7 @@ private fun interior(c: Canvas, pic: Picture, p: SimP, f: Fit, W: Float, H: Floa
         val r = p.e
         val eb = EB[p.desI(t)] * (if (r.on) clamp(.45f + (abs(r.sph) + abs(r.cyl)) / 5, .3f, 1.3f) else 1f)
         if (eb > .02f && e0b != null) {
-            val e1b = buf(bufs.c, qw, qh); bufs.c = e1b; val e1 = Canvas(e1b)
+            val e1b = buf("e1$pk$side", qw, qh); val e1 = Canvas(e1b)
             e1.drawBitmap(e0b, null, RectF(-.6f, -.6f, qw + .6f, qh + .6f), fpaint)
             e1.drawBitmap(e0b, null, RectF(.6f, .6f, qw - .6f, qh - .6f), fpaint)
             val dr = cr0(p, t); val t0 = clamp(dr / p.lw, .25f, .92f); val i0 = clamp(t0 * 1.12f, .3f, .95f)
@@ -539,17 +557,23 @@ private fun interior(c: Canvas, pic: Picture, p: SimP, f: Fit, W: Float, H: Floa
         // coating look: off-white cast, then the anti-reflection colour
         val box = RectF(cx - Rx, cy - Ry, cx + Rx, cy + Ry)
         val ow = offWhite(t)
-        if (ow > 0) c.drawRect(box, Paint().apply { color = 0xFFFFE9B8.toInt(); alpha = (ow * 255).roundToInt(); xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY) })
+        if (ow > 0) c.drawRect(box, multiply(0xFFFFE9B8.toInt(), ow))
         val (ar, ag, ab) = if (arcBlue(t)) Triple(90, 150, 255) else Triple(80, 220, 140)
         c.drawRect(box, Paint().apply { shader = RadialGradient(cx - Rx * .55f, cy - Ry * .6f, Rx * .7f, argb(.2f, ar, ag, ab), argb(0f, ar, ag, ab), Shader.TileMode.CLAMP); xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN) })
         c.restoreToCount(c1)
     }
     // smart lens tint: multiply the colour inside the lens by how dark it is right now
     if (p.tint != 0 && p.dk > .005f) {
-        c.drawPaint(Paint().apply { color = p.tint; alpha = (min(1f, p.dk * 1.15f) * 255).toInt(); xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY) })
+        c.drawPaint(multiply(p.tint, min(1f, p.dk * 1.15f)))
         c.drawPaint(Paint().apply { color = 0xFF000000.toInt(); alpha = (p.dk * .22f * 255).toInt() })
     }
     c.restoreToCount(cl)
+}
+/* "multiply" blend at a given strength, like the web canvas: the colour is mixed toward white first and drawn fully opaque,
+   because Android's MULTIPLY mode also multiplies the alpha and would turn a faint layer almost black */
+private fun multiply(col: Int, a: Float): Paint {
+    fun ch(v: Int) = (255 - a * (255 - v)).roundToInt().coerceIn(0, 255)
+    return Paint().apply { color = (0xFF shl 24) or (ch(col shr 16 and 255) shl 16) or (ch(col shr 8 and 255) shl 8) or ch(col and 255); xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY) }
 }
 private fun cr0(p: SimP, t: Lens) = if (p.sv) t.rc * rxNarrow(p, t) else min(p.lw, halfW(p, t, 0f))
 

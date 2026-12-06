@@ -670,7 +670,8 @@ fun ComparePicker(st: AppState) {
 fun FullSim(st: AppState) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         SimView(st, Modifier.fillMaxSize(), full = true)
-        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // controls at the bottom, under the thumbs
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("✕") { st.full = false }
             Spacer(Modifier.width(8.dp))
             Chip(L("🏷️ المناطق", "🏷️ Zones"), st.zones != 0) { st.zones = if (st.zones == 0) ZFAR or ZMID or ZNEAR else 0 }
