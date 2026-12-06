@@ -22,13 +22,18 @@ class Shots {
         captureRoboImage("build/screens/$name.png") { VLTheme { Box(Modifier.fillMaxSize().background(C.bgGrad)) { content() } } }
 
     @Test fun home() { val s = st(); s.home = true; shot("01-home") { HomeScreen(s) } }
-    @Test fun mainPal() { val s = st(); s.zones = true; shot("02-main-pal") { MainScreen(s) } }
+    @Test fun mainPal() { val s = st(); s.zones = 7; shot("02-main-pal") { MainScreen(s) } }
     @Test fun mainSv() { val s = st(true); shot("03-main-sv") { MainScreen(s) } }
     @Test fun compare() { val s = st(); s.cmp = 4; shot("04-compare") { MainScreen(s) } }
     @Test fun finder() { val s = st(); shot("05-finder") { FinderScreen(s) } }
     @Test fun loss() { val s = st(); shot("06-loss") { LossScreen(s, 1, 0) } }
     @Test fun card() { val s = st(); shot("07-card") { CardScreen(s) } }
-    @Test fun english() { val s = st(en = true); s.zones = true; shot("08-main-en") { MainScreen(s) } }
+    @Test fun english() { val s = st(en = true); s.zones = 7; shot("08-main-en") { MainScreen(s) } }
+    @Test fun eye() { val s = st(); s.eyeOn = true; s.eyeX = 22f; s.eyeY = -6f; s.swimA = 1f; shot("11-eye") { MainScreen(s) } }
+    @Test fun tint() { val s = st(); s.scene = "door"; s.gx = 110f; s.setTintType("gen8"); s.dk = .6f; s.tintOpen = true; shot("12-tint") { MainScreen(s) } }
+    @Test fun cmpCard() { val s = st(); s.cmp = 4; shot("13-cmpcard") { CompareCard(s) } }
+    @Test fun frameRx() { val s = st(); s.frame = "round"; s.fsize = "L"; s.rx = Rx(-4f, -1.5f, 90, 2f, on = true, idx = 1.6f); s.peek = true; shot("14-frame-rx") { MainScreen(s) } }
+    @Test fun lens3d() { val s = st(); shot("15-3d") { Lens3DScreen(s) } }
     @Test fun lossSv() { val s = st(true, true); shot("09-loss-sv-en") { LossScreen(s, 4, 3) } }
-    @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun full() { val s = st(); s.zones = true; shot("10-full") { FullSim(s) } }
+    @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun full() { val s = st(); s.zones = 7; shot("10-full") { FullSim(s) } }
 }

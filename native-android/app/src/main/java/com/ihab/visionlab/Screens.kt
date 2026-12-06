@@ -9,6 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.draw.alpha
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -197,24 +200,73 @@ private fun ModeCard(ic: String, t: String, sub: String, count: String, onClick:
     }
 }
 
-/* ---------- the simulator view (drag to move the lens) ---------- */
+/* ---------- the simulator view: drag the lens (or the eye), tap a zone, hold to see a basic lens, draw with the pen ---------- */
 @Composable
 fun SimView(st: AppState, modifier: Modifier, contain: Boolean = false) {
     val ctx = LocalContext.current
     val p = st.simP()
-    val scene = remember(st.scene) { Res.scene(ctx, st.scene) }
-    val masks = remember(p) { buildMasks(p, scene) }
+    val fixed = remember(st.scene) { if (st.scene == "live" || st.scene == "photo") null else Res.scene(ctx, st.scene) }
+    val scene = fixed ?: Res.scene(ctx, st.scene)
+    val masks = remember(p.copy(eyeX = 0f, eyeY = 0f, swimA = 0f, swimPh = 0f, peekName = null, ffA = 0f, ffP = 0f), scene) { buildMasks(p, scene) }
     var fit by remember { mutableStateOf(Fit(1f, 0f, 0f)) }
-    Canvas(modifier.pointerInput(Unit) {
-        detectDragGestures { ch, d ->
-            ch.consume()
-            st.gx = (st.gx + d.x / fit.sc).coerceIn(30f, 130f)
-            st.gy = (st.gy + d.y / fit.sc).coerceIn(22f, 70f)
+    var dragging by remember { mutableStateOf(false) }
+    var cur by remember { mutableStateOf<Path?>(null) }
+    Box(modifier) {
+        Canvas(Modifier.fillMaxSize()
+            .pointerInput(st.pen, st.eyeOn) {
+                if (st.pen) return@pointerInput
+                detectDragGestures(onDragStart = { dragging = true; st.peek = false }, onDragEnd = { dragging = false }, onDragCancel = { dragging = false }) { ch, d ->
+                    ch.consume()
+                    if (st.eyeOn) st.eyeMove(d.x / fit.sc, d.y / fit.sc)
+                    else { st.gx = (st.gx + d.x / fit.sc).coerceIn(30f, 130f); st.gy = (st.gy + d.y / fit.sc).coerceIn(22f, 70f) }
+                }
+            }
+            .pointerInput(st.pen) {
+                if (st.pen) return@pointerInput
+                detectTapGestures(
+                    onPress = {
+                        val job = kotlinx.coroutines.MainScope().launch { kotlinx.coroutines.delay(450); if (!dragging) st.peek = true }
+                        tryAwaitRelease(); job.cancel(); st.peek = false
+                    },
+                    onTap = { o -> val z = zoneAt(st.simP(), fit, o.x, o.y); if (z != 0) st.zones = st.zones xor z }
+                )
+            }
+        ) {
+            val f = if (contain) fitContain(size.width, size.height) else fitCover(size.width, size.height)
+            fit = f
+            drawIntoCanvas { drawSim(it.nativeCanvas, size.width, size.height, p, scene, masks, f) }
         }
-    }) {
-        val f = if (contain) fitContain(size.width, size.height) else fitCover(size.width, size.height)
-        fit = f
-        drawIntoCanvas { drawSim(it.nativeCanvas, size.width, size.height, p, scene, masks, f) }
+        // the pen draws on top of the simulator
+        Canvas(Modifier.fillMaxSize().then(if (st.pen) Modifier.pointerInput(Unit) {
+            detectDragGestures(onDragStart = { o -> cur = Path().apply { moveTo(o.x, o.y) } },
+                onDragEnd = { cur?.let { st.strokes.add(PenStroke(it, st.penColor)) }; cur = null }) { ch, _ -> ch.consume(); cur = Path().apply { cur?.let { addPath(it) }; lineTo(ch.position.x, ch.position.y) } }
+        } else Modifier)) {
+            st.strokes.forEach { drawPath(it.path, it.color, style = Stroke(6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
+            cur?.let { drawPath(it, st.penColor, style = Stroke(6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
+        }
+        if (st.pen) PenBar(st, Modifier.align(Alignment.CenterStart).padding(8.dp))
+        if (st.demo != null) DemoCap(st, Modifier.align(Alignment.BottomCenter).padding(10.dp))
+    }
+}
+
+@Composable
+fun PenBar(st: AppState, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xD90B1128)).border(1.dp, C.line, RoundedCornerShape(20.dp)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        listOf(Color(0xFFFF3B4E), Color(0xFFFFD23F), Color.White).forEach { col ->
+            Box(Modifier.size(28.dp).clip(CircleShape).background(col).border(if (st.penColor == col) 3.dp else 0.dp, Color.White, CircleShape).clickable { st.penColor = col })
+        }
+        Text("↩️", fontSize = 18.sp, modifier = Modifier.clickable { if (st.strokes.isNotEmpty()) st.strokes.removeAt(st.strokes.lastIndex) })
+        Text("🧽", fontSize = 18.sp, modifier = Modifier.clickable { st.strokes.clear() })
+    }
+}
+
+@Composable
+fun DemoCap(st: AppState, modifier: Modifier) {
+    val t = TECH[st.demo] ?: return
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xE60B1128)).border(1.dp, C.gold.copy(alpha = .6f), RoundedCornerShape(16.dp)).padding(10.dp)) {
+        Text("⚙️ " + tr(t.n), style = MaterialTheme.typography.titleSmall, color = C.gold)
+        Text(tr(t.s), style = MaterialTheme.typography.bodySmall, color = C.ink)
+        Spacer(Modifier.height(6.dp)); Bar(st.demoT, C.goldGrad)
     }
 }
 
@@ -222,6 +274,14 @@ fun SimView(st: AppState, modifier: Modifier, contain: Boolean = false) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MainScreen(st: AppState) {
+    val ctx = LocalContext.current
+    val camAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) st.scene = "live" }
+    val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { u ->
+        if (u != null) try {
+            val b = ctx.contentResolver.openInputStream(u).use { android.graphics.BitmapFactory.decodeStream(it) }
+            if (b != null) { Res.photo = Live.toScene(b, 0); st.scene = "photo" }
+        } catch (_: Exception) {}
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(if (Lang.en) "‹" else "›") { st.home = true }
@@ -232,33 +292,56 @@ fun MainScreen(st: AppState) {
             }
             ProBadge(); Spacer(Modifier.width(8.dp)); LangBtn(st)
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState(), enabled = !st.pen).padding(horizontal = 14.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(24.dp)).border(1.dp, C.line, RoundedCornerShape(24.dp))) {
                 SimView(st, Modifier.fillMaxSize())
-                if (st.showLossTag) {
+                if (st.showLossTag && st.demo == null) {
                     Box(Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(50)).background(C.orange).clickable { st.rec?.let { st.loss = it.second to st.i } }.padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(L("⚠️ هتخسر إيه؟", "⚠️ What you lose?"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF1B0C00), fontWeight = FontWeight.Bold)
                     }
                 }
-                Text(L("اسحب العدسة بصباعك", "Drag the lens with your finger"), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .75f),
+                if (st.demo == null && !st.pen) Text(if (st.eyeOn) L("حرّك عينك جوه العدسة · العدسة ثابتة", "Move your eye inside the lens · the lens stays still") else L("اسحب العدسة · دوس على منطقة · اضغط مطولاً للعدسة العادية", "Drag · tap a zone · hold for a basic lens"),
+                    style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .8f), textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 3.dp))
             }
+            if (st.tint != "none") TintStatus(st)
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(L("📷 لايف", "📷 Live"), st.scene == "live", accent = C.red) { if (hasCam(ctx)) st.scene = "live" else camAsk.launch(android.Manifest.permission.CAMERA) }
+                Chip(L("🖼️ صورة", "🖼️ Photo"), st.scene == "photo") { pickPhoto.launch("image/*") }
                 SCENES.forEach { (k, n) -> Chip(L(n.first, n.second), st.scene == k) { st.scene = k } }
             }
+            Live.error?.let { if (st.scene == "live") Text("⚠️ " + it, style = MaterialTheme.typography.bodySmall, color = C.red, modifier = Modifier.padding(top = 6.dp)) }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ToolBtn("🏷️", L("مناطق الرؤية", "Vision zones"), st.zones, Modifier.weight(1f)) { st.zones = !st.zones }
-                ToolBtn("⚖️", if (st.cmp >= 0) L("إلغاء المقارنة", "Stop comparing") else L("قارن", "Compare"), st.cmp >= 0, Modifier.weight(1f)) { if (st.cmp >= 0) st.cmp = -1 else st.cmpPick = true }
+                ToolBtn("🏷️", L("المناطق", "Zones"), st.zones != 0, Modifier.weight(1f)) { st.zones = if (st.zones == 0) ZFAR or ZMID or ZNEAR else 0 }
+                ToolBtn("⚖️", if (st.cmp >= 0) L("إلغاء", "Stop") else L("قارن", "Compare"), st.cmp >= 0, Modifier.weight(1f)) { if (st.cmp >= 0) st.cmp = -1 else st.cmpPick = true }
+                ToolBtn("👁️", L("حرّك عينك", "Move eye"), st.eyeOn, Modifier.weight(1f)) { st.eyeOn = !st.eyeOn; if (st.eyeOn) { st.eyeX = 0f; st.eyeY = -2.4f } else st.swimA = 0f }
                 ToolBtn("⛶", L("ملء الشاشة", "Full screen"), false, Modifier.weight(1f)) { st.full = true }
             }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ToolBtn("🕶️", L("عدسات ذكية", "Smart tint"), st.tint != "none" || st.tintOpen, Modifier.weight(1f)) { st.tintOpen = !st.tintOpen }
+                ToolBtn("✏️", L("القلم", "Pen"), st.pen, Modifier.weight(1f)) { st.pen = !st.pen }
+                ToolBtn("👓", L("بدون عدسة", "No lens"), st.noLens, Modifier.weight(1f)) { st.noLens = !st.noLens }
+                val tk = st.techs()
+                ToolBtn("⚙️", L("التقنيات", "Tech"), st.demo != null, Modifier.weight(1f).alpha(if (tk.isEmpty()) .4f else 1f)) { if (tk.isNotEmpty()) st.demo = tk.first() }
+            }
+            if (st.techs().size > 1) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { st.techs().forEach { k -> Chip("⚙️ " + tr(TECH[k]!!.n) + " · " + tr(TECH[k]!!.m), st.demo == k) { st.demo = k } } }
+            }
+            if (st.tintOpen) { Spacer(Modifier.height(10.dp)); TintPanel(st) }
             Spacer(Modifier.height(14.dp))
             GoldButton(L("🎯 اعرف أنسب عدسة ليك", "🎯 Find your best lens")) { st.finder = true }
+            Spacer(Modifier.height(8.dp))
+            GhostButton(L("🔬 عدستك من جوه 3D", "🔬 Your lens inside 3D"), Modifier.fillMaxWidth(), color = C.blue, border = C.blue.copy(alpha = .5f)) { st.view3d = true }
             Spacer(Modifier.height(16.dp))
             LensPicker(st)
             Spacer(Modifier.height(14.dp))
             LensDetails(st, st.lens)
+            Spacer(Modifier.height(14.dp))
+            FrameCard(st)
             Spacer(Modifier.height(14.dp))
             RxCard(st)
             Spacer(Modifier.height(18.dp))
@@ -268,6 +351,66 @@ fun MainScreen(st: AppState) {
         }
     }
     if (st.cmpPick) ComparePicker(st)
+}
+
+/* ---------- smart lenses ---------- */
+@Composable
+fun TintStatus(st: AppState) {
+    val t = TINTS[st.tint] ?: return; val col = t.cols[st.tcol]
+    val tg = st.tintTarget(); val dir = if (tg > st.dk + .01f) L(" · بيغمق…", " · darkening…") else if (tg < st.dk - .01f) L(" · بيصفى…", " · clearing…") else ""
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(16.dp).clip(CircleShape).background(Color(col.third)))
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text((if (Lang.en) t.en else t.ar) + " · " + (if (Lang.en) col.second else col.first) + " · ${(st.dk * 100).roundToInt()}% " + (if (st.exposure() > .5f) "☀️" else "🏠") + dir,
+                style = MaterialTheme.typography.labelMedium, color = C.ink)
+            Text(tr(t.fact), style = MaterialTheme.typography.labelSmall, color = C.soft)
+            Spacer(Modifier.height(4.dp)); Bar((st.dk / t.max).coerceIn(0f, 1f), Brush.horizontalGradient(listOf(Color(col.third), Color(0xFFFFD23F))))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TintPanel(st: AppState) {
+    Card {
+        SectionTitle(L("🕶️ العدسات الذكية", "🕶️ Smart lenses"), L("بتغمق في الشمس وبتصفى جوه. حرّك العدسة يمين ناحية الشمس", "Darken in the sun, clear indoors. Move the lens right into the sun"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(L("بدون", "None"), st.tint == "none") { st.setTintType("none") }
+            TINTS.forEach { (k, t) -> Chip(if (Lang.en) t.en else t.ar, st.tint == k) { st.setTintType(k); if (st.scene != "door" && st.scene != "live" && st.scene != "photo") st.scene = "door" } }
+        }
+        TINTS[st.tint]?.let { t ->
+            Spacer(Modifier.height(12.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                t.cols.forEachIndexed { n, c ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { st.tcol = n }) {
+                        Box(Modifier.size(34.dp).clip(CircleShape).background(Color(c.third)).border(if (n == st.tcol) 3.dp else 1.dp, if (n == st.tcol) C.gold else C.line, CircleShape))
+                        Text(if (Lang.en) c.second else c.first, style = MaterialTheme.typography.labelSmall, color = C.soft)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(mapOf("auto" to L("🌤️ تلقائي", "🌤️ Auto"), "sun" to L("☀️ شمس", "☀️ Sun"), "shade" to L("🏠 ضل", "🏠 Shade"))[st.sun]!!, true) { st.sun = mapOf("auto" to "sun", "sun" to "shade", "shade" to "auto")[st.sun]!! }
+                Chip("⏩ ×${st.spd}", false) { st.spd = mapOf(1 to 5, 5 to 20, 20 to 1)[st.spd] ?: 5 }
+            }
+        }
+    }
+}
+
+/* ---------- frame test ---------- */
+@Composable
+fun FrameCard(st: AppState) {
+    Card {
+        SectionTitle(L("🕶️ الفريم (تجربة)", "🕶️ Frame (beta)"), tr("الفريم الأكبر بيوريك جزء أكتر من أطراف العدسة، فالتشويش على الجناب بيبان أكتر. والأصغر بيقصّها"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FRAMES.forEach { (k, f) -> Chip(f.ic + " " + if (Lang.en) f.en else f.ar, st.frame == k, Modifier.weight(1f)) { st.setFrame(f = k) } }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FSIZE.forEach { (k, s) -> Chip((if (Lang.en) s.second else s.first) + " · " + mapOf("S" to 48, "M" to 52, "L" to 56)[k] + "mm", st.fsize == k, Modifier.weight(1f)) { st.setFrame(s = k) } }
+        }
+    }
 }
 
 @Composable
@@ -380,7 +523,10 @@ fun LensDetails(st: AppState, t: Lens) {
         Spacer(Modifier.height(12.dp))
         Text("🛡️ " + tr(t.w), style = MaterialTheme.typography.labelMedium, color = C.green)
         Spacer(Modifier.height(14.dp))
-        GhostButton(L("🪪 كارت العدسة", "🪪 Lens card"), Modifier.fillMaxWidth(), color = C.gold, border = C.gold.copy(alpha = .6f)) { st.card = true }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GhostButton(L("🪪 كارت العدسة", "🪪 Lens card"), Modifier.weight(1f), color = C.gold, border = C.gold.copy(alpha = .6f)) { st.card = true }
+            GhostButton(L("⚖️ كارت مقارنة", "⚖️ Compare card"), Modifier.weight(1f)) { st.cmpCard = true }
+        }
     }
 }
 
@@ -411,6 +557,25 @@ fun RxCard(st: AppState) {
             }
             Spacer(Modifier.height(8.dp))
             Text(L("كل ما المقاس يعلى، الجناب بتضيق والتصميم الأحسن بيفرق أكتر", "Higher prescriptions narrow the sides, and a better design matters more"), style = MaterialTheme.typography.bodySmall, color = C.soft)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (r.on) C.gold.copy(alpha = .15f) else C.bg2).border(1.dp, if (r.on) C.gold else C.line, RoundedCornerShape(14.dp)).clickable { st.rx = r.copy(on = !r.on) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (r.on) "☑️" else "⬜", fontSize = 18.sp); Spacer(Modifier.width(8.dp))
+                Column { Text(tr("محاكاة واقعية للمقاس ومعامل الانكسار"), style = MaterialTheme.typography.labelLarge, color = C.ink)
+                    Text(L("برّه العدسة بيبان نظرك من غير نضارة", "Outside the lens shows your eyes without glasses"), style = MaterialTheme.typography.labelSmall, color = C.soft) }
+            }
+            if (r.on) {
+                Spacer(Modifier.height(10.dp))
+                Text(tr("معامل الانكسار"), style = MaterialTheme.typography.labelMedium, color = C.soft)
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1.5f, 1.56f, 1.6f, 1.67f, 1.74f).forEach { v -> Chip("%.2f".format(v), abs(r.idx - v) < .001f, Modifier.weight(1f)) { st.rx = r.copy(idx = v) } }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(L("🎯 التصميم", "🎯 Design"), style = MaterialTheme.typography.labelMedium, color = C.soft)
+            Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip(L("تلقائي حسب الفئة", "Auto by tier"), st.dOv < 0) { st.dOv = -1 }
+                DESIGNS.forEachIndexed { n, d -> Chip(if (Lang.en) d.en else d.ar, st.dOv == n) { st.dOv = n } }
+            }
         }
     }
     edit?.let { k ->
@@ -497,7 +662,12 @@ fun FullSim(st: AppState) {
         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("✕") { st.full = false }
             Spacer(Modifier.width(8.dp))
-            Chip(L("🏷️ المناطق", "🏷️ Zones"), st.zones) { st.zones = !st.zones }
+            Chip(L("🏷️ المناطق", "🏷️ Zones"), st.zones != 0) { st.zones = if (st.zones == 0) ZFAR or ZMID or ZNEAR else 0 }
+            Spacer(Modifier.width(6.dp))
+            Chip(L("👁️ عينك", "👁️ Eye"), st.eyeOn) { st.eyeOn = !st.eyeOn; if (st.eyeOn) { st.eyeX = 0f; st.eyeY = -2.4f } else st.swimA = 0f }
+            Spacer(Modifier.width(6.dp))
+            Chip("🕶️", st.tint != "none") { st.setTintType(if (st.tint == "none") "gen8" else "none") }
+            if (st.techs().isNotEmpty()) { Spacer(Modifier.width(6.dp)); Chip("⚙️", st.demo != null) { st.demo = st.techs().first() } }
             Spacer(Modifier.weight(1f))
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn(if (Lang.en) "‹" else "›") { st.i = (st.i - 1 + st.lenses.size) % st.lenses.size }
@@ -509,6 +679,7 @@ fun FullSim(st: AppState) {
             }
             Spacer(Modifier.weight(1f))
             Chip(L("🔁 المشهد", "🔁 Scene"), false) { val k = SCENES.indexOfFirst { it.first == st.scene }; st.scene = SCENES[(k + 1) % SCENES.size].first }
+            if (st.scene == "live") { Spacer(Modifier.width(6.dp)); Chip(L("🔴 لايف", "🔴 Live"), true, accent = C.red) {} }
         }
     }
 }

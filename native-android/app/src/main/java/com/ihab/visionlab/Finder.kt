@@ -161,7 +161,9 @@ private fun FinderResult(st: AppState, pk: Pick, restart: () -> Unit) {
             if (!st.sv) { Spacer(Modifier.height(10.dp)); Text("⏳ " + L("التعوّد تقريباً: ", "Adaptation (approx.): ") + adaptTxt(t), style = MaterialTheme.typography.labelMedium, color = C.soft) }
         }
         Spacer(Modifier.height(14.dp))
-        GoldButton(L("👀 شوفها في المحاكي", "👀 See it in the simulator")) { st.finder = false }
+        GoldButton(L("🔬 شوفها من جوه", "🔬 See it inside")) { st.view3d = true }
+        Spacer(Modifier.height(8.dp))
+        GhostButton(L("👀 شوفها في المحاكي", "👀 See it in the simulator"), Modifier.fillMaxWidth()) { st.finder = false }
         Spacer(Modifier.height(8.dp))
         GhostButton(L("🪪 كارت العدسة", "🪪 Lens card"), Modifier.fillMaxWidth(), color = C.gold) { st.card = true }
         if (pk.alt >= 0) { Spacer(Modifier.height(8.dp)); GhostButton(L("⬆️ ولو حابب أعلى: ", "⬆️ If you want higher: ") + st.lenses[pk.alt].name(), Modifier.fillMaxWidth()) { st.i = pk.alt; st.finder = false } }
@@ -176,12 +178,12 @@ private fun FinderResult(st: AppState, pk: Pick, restart: () -> Unit) {
 /* ---------- what you lose going a tier down: the two lenses side by side + the differences ---------- */
 fun lossPicture(ctx: android.content.Context, st: AppState, hi: Int, lo: Int): Bitmap {
     val H = st.lenses[hi]; val Lo = st.lenses[lo]
-    val p = SimP(st.sv, Lo, H, st.rx, 80f, 45f, st.scene, split = true)
+    val p = SimP(st.sv, Lo, H, st.rx, 80f, 45f, st.scene, split = true, frame = st.frame, fsize = st.fsize)
     val w = 900; val h = 620
     val bmp = renderSim(ctx, p, 1600, 900, contain = true, labels = false)
     // crop around the lens
     val f = fitContain(1600f, 900f)
-    val rx = G.LW * G.K * f.sc; val ry = G.LH * G.K * f.sc
+    val rx = p.lw * G.K * f.sc; val ry = p.lh * G.K * f.sc
     val cx = f.x(80f); val cy = f.y(45f)
     val x0 = (cx - rx * 1.08f).roundToInt().coerceAtLeast(0); val y0 = (cy - ry * 1.12f).roundToInt().coerceAtLeast(0)
     val cw = (rx * 2.16f).roundToInt().coerceAtMost(bmp.width - x0); val chh = (ry * 2.24f).roundToInt().coerceAtMost(bmp.height - y0)
@@ -191,23 +193,23 @@ fun lossPicture(ctx: android.content.Context, st: AppState, hi: Int, lo: Int): B
 }
 
 /* dust, smudges, fog, glare and scratches on the cheaper (left) half, from the coatings it is missing */
-private fun lossFx(g: Canvas, H: Lens, Lo: Lens, cx: Float, cy: Float, rx: Float, ry: Float) {
+fun lossFx(g: Canvas, H: Lens, Lo: Lens, cx: Float, cy: Float, rx: Float, ry: Float, whole: Boolean = false) {
     var sd = 7L
     fun rnd(): Float { sd = (sd * 16807) % 2147483647; return sd / 2147483647f }
     fun lost(k: Int): Float = if (k < 0) max(0, H.arLv - Lo.arLv) / 5f else max(0, H.p[k] - Lo.p[k]) / 5f
     val u = rx / 26f
     g.save()
     val clip = android.graphics.Path().apply { addOval(android.graphics.RectF(cx - rx * .97f, cy - ry * .95f, cx + rx * .97f, cy + ry * .95f), android.graphics.Path.Direction.CW) }
-    g.clipPath(clip); g.clipRect(0f, 0f, cx - 1.5f * u, g.height.toFloat())
-    fun pt(): Pair<Float, Float> { repeat(40) { val x = cx - rnd() * rx; val y = cy + (rnd() * 2 - 1) * ry; val e = ((x - cx) / rx).let { it * it } + ((y - cy) / ry).let { it * it }; if (e < .85f) return x to y }; return (cx - rx / 2) to cy }
+    g.clipPath(clip); if (!whole) g.clipRect(0f, 0f, cx - 1.5f * u, g.height.toFloat())
+    fun pt(): Pair<Float, Float> { repeat(40) { val x = if (whole) cx + (rnd() * 2 - 1) * rx else cx - rnd() * rx; val y = cy + (rnd() * 2 - 1) * ry; val e = ((x - cx) / rx).let { it * it } + ((y - cy) / ry).let { it * it }; if (e < .85f) return x to y }; return (cx - rx / 2) to cy }
     val pa = Paint(Paint.ANTI_ALIAS_FLAG)
-    if (lost(3) > 0) { pa.color = android.graphics.Color.argb(((.18f + lost(3) * .55f) * 255).toInt(), 235, 242, 250); g.drawRect(0f, 0f, cx, g.height.toFloat(), pa) }
+    if (lost(3) > 0) { pa.color = android.graphics.Color.argb(((.18f + lost(3) * .55f) * 255).toInt(), 235, 242, 250); g.drawRect(0f, 0f, if (whole) g.width.toFloat() else cx, g.height.toFloat(), pa) }
     if (lost(-1) > 0) {
         val a = ((.25f + lost(-1) * .9f).coerceAtMost(1f) * 255).toInt()
         pa.shader = LinearGradient(cx - rx * .9f, cy - ry, cx - rx * .2f, cy + ry, intArrayOf(0, 0, android.graphics.Color.argb(a, 255, 255, 255), 0, 0), floatArrayOf(0f, .3f, .5f, .7f, 1f), Shader.TileMode.CLAMP)
-        g.drawRect(0f, 0f, cx, g.height.toFloat(), pa); pa.shader = null
+        g.drawRect(0f, 0f, if (whole) g.width.toFloat() else cx, g.height.toFloat(), pa); pa.shader = null
     }
-    if (lost(1) > 0) { pa.color = android.graphics.Color.argb(((.12f + lost(1) * .5f) * 255).toInt(), 60, 110, 255); pa.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SCREEN); g.drawRect(0f, 0f, cx, g.height.toFloat(), pa); pa.xfermode = null }
+    if (lost(1) > 0) { pa.color = android.graphics.Color.argb(((.12f + lost(1) * .5f) * 255).toInt(), 60, 110, 255); pa.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SCREEN); g.drawRect(0f, 0f, if (whole) g.width.toFloat() else cx, g.height.toFloat(), pa); pa.xfermode = null }
     if (lost(5) > 0) repeat((3 + lost(5) * 14).roundToInt()) {
         val (x, y) = pt(); val r = (2 + rnd() * 4) * u
         pa.shader = RadialGradient(x, y, r, android.graphics.Color.argb(97, 255, 255, 255), 0, Shader.TileMode.CLAMP); g.drawCircle(x, y, r, pa); pa.shader = null

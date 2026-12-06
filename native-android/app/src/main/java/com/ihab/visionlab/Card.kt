@@ -41,7 +41,7 @@ import java.io.FileOutputStream
 /* the lens card: one picture with the simulator view, the lens, its design and coatings, ready to send */
 fun drawCard(ctx: Context, st: AppState): Bitmap {
     val t = st.lens; val W = 1080; val P = 56f; val en = Lang.en
-    val sim = renderSim(ctx, st.simP().copy(split = false, zones = true), W - (2 * P).toInt(), 560)
+    val sim = renderSim(ctx, st.simP().copy(split = false, zones = ZFAR or ZMID or ZNEAR), W - (2 * P).toInt(), 560)
     val H = 1880
     val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
     c.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, H.toFloat(), 0xFF141E48.toInt(), 0xFF080D20.toInt(), Shader.TileMode.CLAMP) })
@@ -113,7 +113,7 @@ fun shareCard(ctx: Context, b: Bitmap) {
 @Composable
 fun CardScreen(st: AppState) {
     val ctx = LocalContext.current
-    val bmp = remember(st.i, st.sv, Lang.en, st.scene) { drawCard(ctx, st) }
+    val bmp = remember(st.i, st.sv, Lang.en, st.scene, st.frame, st.fsize, st.rx) { drawCard(ctx, st) }
     Column(Modifier.fillMaxSize().background(Color(0xF2080D20)).statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("🪪 كارت عدستك", "🪪 Your lens card"), style = MaterialTheme.typography.titleMedium, color = C.gold, modifier = Modifier.weight(1f))
@@ -125,8 +125,80 @@ fun CardScreen(st: AppState) {
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GoldButton(L("📤 ابعت", "📤 Send"), Modifier.weight(1f)) { shareCard(ctx, bmp) }
+            GoldButton(L("🖼️ ابعت كصورة", "🖼️ Send as image"), Modifier.weight(1f)) { shareCard(ctx, bmp) }
             GhostButton(L("💾 احفظ في الصور", "💾 Save to photos"), Modifier.weight(1f)) { saveCard(ctx, bmp) }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GhostButton(L("💬 ابعت كنص", "💬 Send as text"), Modifier.weight(1f), color = C.green) { shareText(ctx, cardText(st, st.lens)) }
+            GhostButton(L("📋 نسخ النص", "📋 Copy text"), Modifier.weight(1f)) { copyText(ctx, cardText(st, st.lens)) }
+        }
+    }
+}
+
+/* the card as plain text, for WhatsApp */
+fun cardText(st: AppState, t: Lens): String {
+    val sb = StringBuilder()
+    sb.append("👓 *IHAB Vision Lab*\n").append(L("🪪 كارت عدستك", "🪪 Your lens card")).append("\n\n")
+    sb.append("*").append(t.name()).append("*  ").append(t.brand.flag).append("\n")
+    sb.append("💰 ").append(t.pr).append(" ").append(L("ريال", "SAR")).append("  ·  🎯 ").append(if (Lang.en) t.design.en else t.design.ar).append("\n")
+    sb.append(tr(t.tag)).append("\n\n")
+    t.tech.forEach { (a, b) -> sb.append("✨ ").append(tr(a)).append(": ").append(tr(b)).append("\n") }
+    sb.append("\n").append(L("🛡️ طبقات الحماية", "🛡️ Protective coatings")).append("\n")
+    PROT_L.forEachIndexed { k, n -> sb.append(PROT_IC[k]).append(" ").append(tr(n)).append(" ").append("●".repeat(t.p[k])).append("○".repeat(5 - t.p[k])).append("\n") }
+    if (!st.sv) sb.append("\n⏳ ").append(L("التعوّد تقريباً: ", "Adaptation (approx.): ")).append(adaptTxt(t))
+    sb.append("\n🛡️ ").append(tr(t.w)).append("\n\n").append(L("محاكاة تقريبية وتوضيحية", "Approximate illustrative simulation"))
+    return sb.toString()
+}
+
+fun shareText(ctx: Context, s: String) {
+    try { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, s) }, L("ابعت", "Send")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+}
+fun copyText(ctx: Context, s: String) {
+    try { (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("lens", s)); Toast.makeText(ctx, L("✅ اتنسخ", "✅ Copied"), Toast.LENGTH_SHORT).show() } catch (_: Exception) {}
+}
+
+/* comparison picture: the two lenses side by side over the same view, with their prices and differences */
+fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
+    val A = st.lenses[a]; val B = st.lenses[b]; val W = 1080; val P = 48f
+    val sim = renderSim(ctx, st.simP().copy(ta = A, tb = B, split = true, zones = 0), W - (2 * P).toInt(), 600)
+    val H = 1500; val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+    c.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, H.toFloat(), 0xFF141E48.toInt(), 0xFF080D20.toInt(), Shader.TileMode.CLAMP) })
+    fun t(s: String, x: Float, y: Float, sz: Float, col: Int, al: Paint.Align = Paint.Align.CENTER) = c.drawText(s, x, y, Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sz; color = col; typeface = Res.bold; textAlign = al })
+    t("IHAB Vision Lab · " + L("مقارنة العدستين", "Comparing the two lenses"), W / 2f, 80f, 38f, 0xFFE8C46A.toInt())
+    val r = RectF(P, 120f, W - P, 720f)
+    c.save(); c.clipPath(android.graphics.Path().apply { addRoundRect(r, 36f, 36f, android.graphics.Path.Direction.CW) }); c.drawBitmap(sim, null, r, Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
+    val colW = (W - 2 * P) / 2; var y = 790f
+    listOf(A to P, B to P + colW).forEach { (L0, x) ->
+        t(L0.name(), x + colW / 2, y, 40f, 0xFFEFF2FF.toInt()); t("${L0.pr} " + L("ريال", "SAR"), x + colW / 2, y + 52, 36f, 0xFFE8C46A.toInt())
+        t(if (Lang.en) L0.design.en else L0.design.ar, x + colW / 2, y + 100, 30f, 0xFFA7B1DA.toInt())
+    }
+    y += 160
+    PROT_L.forEachIndexed { k, n ->
+        t(PROT_IC[k] + " " + tr(n), W / 2f, y, 28f, 0xFFA7B1DA.toInt())
+        listOf(A to P, B to P + colW).forEach { (L0, x) -> for (d in 0 until 5) c.drawCircle(x + colW / 2 - 52 + d * 26, y + 30, 9f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (d < L0.p[k]) 0xFFE8C46A.toInt() else 0x22FFFFFF }) }
+        y += 78
+    }
+    t(L("محاكاة تقريبية وتوضيحية", "Approximate illustrative simulation"), W / 2f, y + 30, 26f, 0xFF7782B0.toInt())
+    return Bitmap.createBitmap(bmp, 0, 0, W, minOf(H, (y + 70).toInt()))
+}
+
+@Composable
+fun CompareCard(st: AppState) {
+    val ctx = LocalContext.current
+    val b = if (st.cmp >= 0) st.cmp else st.lowerOf(st.i).coerceAtLeast(0)
+    val bmp = remember(st.i, b, st.sv, Lang.en) { drawCompare(ctx, st, st.i, b) }
+    Column(Modifier.fillMaxSize().background(Color(0xF2080D20)).statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(L("⚖️ مقارنة العدسات", "⚖️ Lens comparison"), style = MaterialTheme.typography.titleMedium, color = C.gold, modifier = Modifier.weight(1f))
+            IconBtn("✕") { st.cmpCard = false }
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) { Image(bmp.asImageBitmap(), null, Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)), contentScale = ContentScale.FillWidth) }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GoldButton(L("🖼️ ابعت كصورة", "🖼️ Send as image"), Modifier.weight(1f)) { shareCard(ctx, bmp) }
+            GhostButton(L("💾 احفظ", "💾 Save"), Modifier.weight(1f)) { saveCard(ctx, bmp) }
         }
     }
 }
