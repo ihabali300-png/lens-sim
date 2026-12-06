@@ -85,7 +85,7 @@ fun Lens3DScreen(st: AppState) {
         if (k == "design") { design = !design; cap = if (design) "✓ التصميم رجع: مجال أوسع وجناب أوضح" else if (st.sv) DESIGN_OFF_SV else DESIGN_OFF; return }
         on[k] = on[k] != true; val L = LAYERS.first { it.k == k }
         cap = if (on[k] == true) "✓ ${L.ar} رجعت تحميك" else L.off
-        if (k == "fog" || k == "dust" || k == "clean") dayT0 = System.currentTimeMillis()
+        if (k == "fog" || k == "dust" || k == "clean") { val n = dayState(t, on, 0).n; dayT0 = System.currentTimeMillis() - (45000L / n * .6f).toLong() }
     }
     // the "what you see" preview, redrawn ~15 times a second (UV rays and the wiping day move)
     var prevW by remember { mutableIntStateOf(0) }
@@ -107,8 +107,8 @@ fun Lens3DScreen(st: AppState) {
                 val c = Canvas(b); val sx = split * prevW
                 c.save(); c.clipRect(sx, 0f, prevW.toFloat(), prevH.toFloat()); c.drawBitmap(pb, 0f, 0f, null); c.restore()
                 val wp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 }
-                c.drawRect(sx - 1.5f * dens, 0f, sx + 1.5f * dens, prevH.toFloat(), wp); c.drawCircle(sx, prevH / 2f, 13 * dens, wp)
-                c.drawText("⇆", sx, prevH / 2f + 5 * dens, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0D1430.toInt(); textSize = 13 * dens; textAlign = Paint.Align.CENTER; typeface = Res.bold })
+                c.drawRect(sx - 3f, 0f, sx + 3f, prevH.toFloat(), wp); c.drawCircle(sx, prevH / 2f, 26f, wp)
+                c.drawText("⇆", sx, prevH / 2f + 10f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0D1430.toInt(); textSize = 26f; textAlign = Paint.Align.CENTER; typeface = Res.bold })
             }
             preview = b.asImageBitmap()
             val n = ds.n
@@ -177,7 +177,7 @@ fun Lens3DScreen(st: AppState) {
             }
             Text(L("👁️ اللي هتشوفه من العدسة", "👁️ What you'll see through the lens"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFDCE4FB), fontFamily = Plex, modifier = Modifier.padding(horizontal = 2.dp, vertical = 3.dp))
             Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(14.dp)).border(2.dp, C.line, RoundedCornerShape(14.dp))
-                .onSizeChanged { prevW = it.width; prevH = it.height }
+                .onSizeChanged { prevW = (it.width * 2 / dens).roundToInt(); prevH = (it.height * 2 / dens).roundToInt() }
                 .pointerInput(split >= 0) { if (split >= 0) detectDragGestures { ch, _ -> split = (ch.position.x / size.width).coerceIn(.03f, .97f) } }) {
                 preview?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
                 Text(L("⇆ قبل وبعد", "⇆ Before & after"), fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = Plex, color = if (split >= 0) C.goldInk else C.gold,
@@ -379,8 +379,8 @@ fun paintFX(out: Bitmap, sc: Scene, st: AppState, I: (String) -> Float, C: Float
         }
     }
     val du0 = I("dust")
-    if (du0 > .05f) wiped { e -> val dp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5B5145.toInt(); alpha = (.45f * du0 * 255).toInt() }
-        sp[1].forEachIndexed { k, d -> if (k / sp[1].size.toFloat() <= e) x.drawCircle(d[0] * W2, d[1] * H2, (.5f + d[2] * 1.2f) * dpr, dp) } }
+    if (du0 > .05f) wiped { e -> val dp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5B5145.toInt(); alpha = (.65f * du0 * 255).toInt().coerceAtMost(255) }
+        sp[1].forEachIndexed { k, d -> if (k / sp[1].size.toFloat() <= e) x.drawCircle(d[0] * W2, d[1] * H2, (1f + d[2] * 2.2f) * dpr, dp) } }
     val cl0 = I("clean")
     if (cl0 > .05f) wiped { e ->
         sp[2].forEachIndexed { k, d ->
