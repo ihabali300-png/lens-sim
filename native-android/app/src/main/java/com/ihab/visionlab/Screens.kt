@@ -311,11 +311,13 @@ fun MainScreen(st: AppState) {
                         Text(L("⚠️ هتخسر إيه؟", "⚠️ What you lose?"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF1B0C00), fontWeight = FontWeight.Bold)
                     }
                 }
+                if (st.tint != "none") TintTag(st, Modifier.align(Alignment.TopStart).padding(8.dp))
                 if (st.demo == null && !st.pen) Text(if (st.eyeOn) L("حرّك عينك جوه العدسة · العدسة ثابتة", "Move your eye inside the lens · the lens stays still") else L("اسحب العدسة · دوس على منطقة · اضغط مطولاً للعدسة العادية", "Drag · tap a zone · hold for a basic lens"),
                     style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .8f), textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 3.dp))
             }
-            if (st.tint != "none") TintStatus(st)
+            // the smart lens panel opens right under the picture, so it is seen at once
+            if (st.tintOpen) { Spacer(Modifier.height(10.dp)); TintPanel(st) }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip(L("📷 لايف", "📷 Live"), st.scene == "live", accent = C.red) { if (hasCam(ctx)) st.scene = "live" else camAsk.launch(android.Manifest.permission.CAMERA) }
@@ -342,7 +344,6 @@ fun MainScreen(st: AppState) {
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { st.techs().forEach { k -> Chip("⚙️ " + tr(TECH[k]!!.n) + " · " + tr(TECH[k]!!.m), st.demo == k) { st.demo = k } } }
             }
-            if (st.tintOpen) { Spacer(Modifier.height(10.dp)); TintPanel(st) }
             Spacer(Modifier.height(14.dp))
             GoldButton(L("🎯 اعرف أنسب عدسة ليك", "🎯 Find your best lens")) { st.finder = true }
             Spacer(Modifier.height(8.dp))
@@ -381,15 +382,47 @@ fun TintStatus(st: AppState) {
     }
 }
 
+/* the three choices: clear, photochromic, Transitions Gen 8 */
+@Composable
+fun TintTypes(st: AppState) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf("none" to L("⚪ صافية", "⚪ Clear"), "photo" to L("🌗 فوتوكروميك", "🌗 Photochromic"), "gen8" to L("✨ ترانزشن Gen 8", "✨ Transitions Gen 8")).forEach { (k, n) ->
+            val sel = st.tint == k
+            Text(n, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (sel) C.goldInk else C.ink, textAlign = TextAlign.Center, maxLines = 2,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (sel) C.gold else C.card2).border(1.dp, if (sel) C.gold else C.line, RoundedCornerShape(12.dp))
+                    .clickable { st.setTintType(k); if (k != "none" && st.scene != "door" && st.scene != "live" && st.scene != "photo") st.scene = "door" }.padding(horizontal = 4.dp, vertical = 9.dp))
+        }
+    }
+}
+
+/* small status on the picture: type · colour · how dark now, and a bar from sun to shade */
+@Composable
+fun TintTag(st: AppState, modifier: Modifier) {
+    val t = TINTS[st.tint] ?: return; val col = t.cols[st.tcol.coerceIn(0, t.cols.lastIndex)]
+    val tg = st.tintTarget(); val dir = if (tg > st.dk + .01f) L(" · بيغمق…", " · darkening…") else if (tg < st.dk - .01f) L(" · بيصفى…", " · clearing…") else ""
+    Column(modifier.widthIn(max = 250.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xD10D1430)).padding(horizontal = 10.dp, vertical = 5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(11.dp).clip(CircleShape).background(Color(col.third)).border(1.dp, Color.White, CircleShape)); Spacer(Modifier.width(5.dp))
+            Text((if (Lang.en) t.en else t.ar) + " · " + (if (Lang.en) col.second else col.first) + " · ${(st.dk * 100).roundToInt()}% " + (if (st.exposure() > .5f) "☀️" else "🏠") + dir,
+                fontSize = 12.sp, color = Color.White, fontFamily = Plex, maxLines = 1)
+        }
+        Text(tr(t.fact), fontSize = 10.5.sp, color = Color.White.copy(alpha = .8f), fontFamily = Plex, maxLines = 2)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            Text("☀️", fontSize = 12.sp); Spacer(Modifier.width(5.dp))
+            Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE6EAF3)).border(1.dp, Color.White.copy(alpha = .6f), RoundedCornerShape(4.dp))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth((st.dk / t.max).coerceIn(0f, 1f)).background(Color(0xFF111111)))
+            }
+            Spacer(Modifier.width(5.dp)); Text("🏠", fontSize = 12.sp)
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TintPanel(st: AppState) {
     Card {
         SectionTitle(L("🕶️ العدسات الذكية", "🕶️ Smart lenses"), L("بتغمق في الشمس وبتصفى جوه. حرّك العدسة يمين ناحية الشمس", "Darken in the sun, clear indoors. Move the lens right into the sun"))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(L("بدون", "None"), st.tint == "none") { st.setTintType("none") }
-            TINTS.forEach { (k, t) -> Chip(if (Lang.en) t.en else t.ar, st.tint == k) { st.setTintType(k); if (st.scene != "door" && st.scene != "live" && st.scene != "photo") st.scene = "door" } }
-        }
+        TintTypes(st)
         TINTS[st.tint]?.let { t ->
             Spacer(Modifier.height(12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -670,6 +703,8 @@ fun ComparePicker(st: AppState) {
 fun FullSim(st: AppState) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         SimView(st, Modifier.fillMaxSize(), full = true)
+        if (st.tint != "none") TintTag(st, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp))
+        if (st.tintOpen) Box(Modifier.align(Alignment.BottomEnd).padding(start = 10.dp, end = 10.dp, bottom = 64.dp).widthIn(max = 380.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState())) { TintPanel(st) }
         // controls at the bottom, under the thumbs
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("✕") { st.full = false }
@@ -678,7 +713,7 @@ fun FullSim(st: AppState) {
             Spacer(Modifier.width(6.dp))
             Chip(L("👁️ عينك", "👁️ Eye"), st.eyeOn) { st.eyeOn = !st.eyeOn; if (st.eyeOn) { st.eyeX = 0f; st.eyeY = -2.4f } else st.swimA = 0f }
             Spacer(Modifier.width(6.dp))
-            Chip("🕶️", st.tint != "none") { st.setTintType(if (st.tint == "none") "gen8" else "none") }
+            Chip("🕶️", st.tint != "none" || st.tintOpen) { st.tintOpen = !st.tintOpen }
             if (st.techs().isNotEmpty()) { Spacer(Modifier.width(6.dp)); Chip("⚙️", st.demo != null) { st.demo = st.techs().first() } }
             Spacer(Modifier.weight(1f))
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {

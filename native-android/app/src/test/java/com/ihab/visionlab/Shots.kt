@@ -35,5 +35,6 @@ class Shots {
     @Test fun frameRx() { val s = st(); s.frame = "round"; s.fsize = "L"; s.rx = Rx(-4f, -1.5f, 90, 2f, on = true, idx = 1.6f); s.peek = true; shot("14-frame-rx") { MainScreen(s) } }
     @Test fun lens3d() { val s = st(); shot("15-3d") { Lens3DScreen(s) } }
     @Test fun lossSv() { val s = st(true, true); shot("09-loss-sv-en") { LossScreen(s, 4, 3) } }
+    @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun fullTint() { val s = st(); s.scene = "door"; s.gx = 110f; s.setTintType("photo"); s.dk = .4f; s.tintOpen = true; shot("16-full-tint") { FullSim(s) } }
     @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun full() { val s = st(); s.zones = 7; shot("10-full") { FullSim(s) } }
 }
