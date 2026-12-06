@@ -105,6 +105,7 @@ class AppState(ctx: Context) {
     var sun by mutableStateOf("auto")
     var spd by mutableIntStateOf(5)
     var tintOpen by mutableStateOf(false)
+    var techOpen by mutableStateOf(false)
     var pen by mutableStateOf(false)
     var penColor by mutableStateOf(Color(0xFFFF3B4E))
     val strokes = mutableStateListOf<PenStroke>()

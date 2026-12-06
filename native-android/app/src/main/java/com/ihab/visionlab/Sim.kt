@@ -653,15 +653,17 @@ private fun demoDes(p: SimP) = p.demoM * p.ta.d
 private fun demoGrid(c: Canvas, p: SimP, f: Fit) {
     val cx = f.x(p.gx); val cy = f.y(p.gy); val Rx = p.lw * p.k * f.sc; val Ry = p.lh * p.k * f.sc; val d = Res.dens
     val di = demoDes(p); val i0 = di.toInt().coerceIn(0, 2); val fr = di - i0
-    val kd = (DZ[i0] * (1 - fr) + DZ[min(3, i0 + 1)] * fr) * 4f
+    val t00 = clamp(cr0(p, p.ta) / p.lw, .25f, .92f)
+    // never so strong that a line folds back on itself
+    val kd = (DZ[i0] * (1 - fr) + DZ[min(3, i0 + 1)] * fr) * min(4f, .85f * (1 - t00) / (3 - t00) / DZ[0])
     val t0 = clamp(cr0(p, p.ta) / p.lw, .25f, .92f)
     fun map(x: Float, y: Float): Pair<Float, Float> {
-        val rn = hypot((x - cx) / Rx, (y - cy) / Ry); val tm = clamp((rn - t0) / (1 - t0), 0f, 1.1f); val fc = 1 - kd * tm * tm
+        val rn = hypot((x - cx) / Rx, (y - cy) / Ry); val tm = clamp((rn - t0) / (1 - t0), 0f, 1f); val fc = 1 - kd * tm * tm
         return (cx + (x - cx) * fc) to (cy + (y - cy) * fc)
     }
     val cs = c.save(); c.clipPath(lensPath(p, f))
-    val under = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f * d; color = argb(.35f, 0, 0, 0) }
-    val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.4f * d; color = argb(.85f, 255, 255, 255) }
+    val under = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.8f * d; color = argb(.3f, 0, 0, 0) }
+    val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = .8f * d; color = argb(.8f, 255, 255, 255) }
     val paths = ArrayList<Path>()
     for (i in -4..4) {
         val pv = Path(); val ph = Path()

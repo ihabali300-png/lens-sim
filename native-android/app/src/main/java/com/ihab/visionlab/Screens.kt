@@ -256,7 +256,8 @@ fun SimView(st: AppState, modifier: Modifier, contain: Boolean = false, full: Bo
             cur?.let { drawPath(it, st.penColor, style = Stroke(6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) }
         }
         if (st.pen) PenBar(st, Modifier.align(Alignment.CenterStart).padding(8.dp))
-        if (st.demo != null) DemoCap(st, Modifier.align(Alignment.BottomCenter).padding(10.dp))
+        // the caption shows for the first seconds of the demo, then fades so the lens is seen whole
+        if (st.demo != null) DemoCap(st, if (full) Modifier.align(Alignment.TopCenter).padding(top = 48.dp) else Modifier.align(Alignment.BottomCenter).padding(start = 10.dp, end = 10.dp, bottom = 34.dp))
     }
 }
 
@@ -274,12 +275,24 @@ fun PenBar(st: AppState, modifier: Modifier) {
 @Composable
 fun DemoCap(st: AppState, modifier: Modifier) {
     val t = TECH[st.demo] ?: return
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xE60B1128)).border(1.dp, C.gold.copy(alpha = .6f), RoundedCornerShape(16.dp)).padding(10.dp)) {
-        Text("⚙️ " + tr(t.n), style = MaterialTheme.typography.titleSmall, color = C.gold)
-        Text(tr(t.s), style = MaterialTheme.typography.bodySmall, color = C.ink)
-        Spacer(Modifier.height(6.dp)); Bar(st.demoT, C.goldGrad)
+    // small, only as big as its words
+    val a = ((.5f - st.demoT) / .08f).coerceIn(0f, 1f)
+    if (a <= 0f) return
+    Column(modifier.alpha(a).widthIn(max = 260.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xD90B1128)).border(1.dp, C.gold.copy(alpha = .5f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp)) {
+        Text("⚙️ " + tr(t.n), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = C.gold, fontFamily = Plex, maxLines = 1)
+        Text(tr(t.s), fontSize = 11.sp, color = C.ink, fontFamily = Plex, maxLines = 2, lineHeight = 15.sp)
+        Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x33FFFFFF))) { Box(Modifier.fillMaxHeight().fillMaxWidth(st.demoT.coerceIn(0f, 1f)).background(C.gold)) }
     }
 }
+
+/* the technology demos of this lens as small chips that scroll sideways */
+@Composable
+fun TechChips(st: AppState, modifier: Modifier = Modifier) {
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        st.techs().forEach { k -> Chip(TECH_IC[k].orEmpty() + " " + tr(TECH[k]!!.n), st.demo == k) { st.demo = k } }
+    }
+}
+val TECH_IC = mapOf("fieldmax" to "↔️", "pathvision" to "〰️", "neoadapt" to "🧠", "freeform" to "🎯", "straight" to "📐", "thin" to "🔍", "eyes" to "👁️")
 
 /* ---------- main screen ---------- */
 @OptIn(ExperimentalLayoutApi::class)
@@ -342,7 +355,7 @@ fun MainScreen(st: AppState) {
             }
             if (st.techs().size > 1) {
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { st.techs().forEach { k -> Chip("⚙️ " + tr(TECH[k]!!.n) + " · " + tr(TECH[k]!!.m), st.demo == k) { st.demo = k } } }
+                TechChips(st)
             }
             Spacer(Modifier.height(14.dp))
             GoldButton(L("🎯 اعرف أنسب عدسة ليك", "🎯 Find your best lens")) { st.finder = true }
@@ -701,6 +714,7 @@ fun FullSim(st: AppState) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         SimView(st, Modifier.fillMaxSize(), full = true)
         if (st.tint != "none") TintTag(st, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp))
+        if (st.techOpen && st.techs().size > 1) TechChips(st, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 10.dp, bottom = 62.dp).clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).padding(5.dp))
         if (st.tintOpen) Box(Modifier.align(Alignment.BottomEnd).padding(start = 10.dp, end = 10.dp, bottom = 64.dp).widthIn(max = 380.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState())) { TintPanel(st) }
         // controls at the bottom, under the thumbs
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -714,7 +728,7 @@ fun FullSim(st: AppState) {
             // which smart lens is on now; tap to switch between photochromic and Transitions
             if (st.tint != "none") { Spacer(Modifier.width(6.dp))
                 Chip(if (st.tint == "gen8") L("✨ ترانزشن Gen 8", "✨ Transitions Gen 8") else L("🌗 فوتوكروميك", "🌗 Photochromic"), true) { st.setTintType(if (st.tint == "gen8") "photo" else "gen8") } }
-            if (st.techs().isNotEmpty()) { Spacer(Modifier.width(6.dp)); Chip("⚙️", st.demo != null) { st.demo = st.techs().first() } }
+            if (st.techs().isNotEmpty()) { Spacer(Modifier.width(6.dp)); Chip("⚙️", st.demo != null || st.techOpen) { if (st.techs().size > 1) st.techOpen = !st.techOpen else st.demo = st.techs().first() } }
             Spacer(Modifier.weight(1f))
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn(if (Lang.en) "‹" else "›") { st.i = (st.i - 1 + st.lenses.size) % st.lenses.size }
