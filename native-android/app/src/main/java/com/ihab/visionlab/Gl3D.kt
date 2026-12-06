@@ -279,9 +279,14 @@ class LensRenderer(private val ctx: Context, private val v: View3D) : GLSurfaceV
                 val up = i % 2 == 0; val yy = if (up) H / 2 else -H / 2
                 val p = project(0f, yy, sag(0f, yy) + lz[i])
                 val d = ctx.resources.displayMetrics.density
-                val x = p[0].coerceIn(52 * d, w - 52 * d)
-                val y = (p[1] + (if (up) -1 else 1) * (14 + if (i % 4 >= 2) 22 else 0) * d).coerceIn(12 * d, h - 12 * d)
-                labs.add(Lab(x, y, L.ic + " " + tr(L.ar), null, min(1f, (explode - .3f) * 2), false, has, p[0], p[1], L.col))
+                // names sit out in the empty space above and below the layers, in two staggered rows each side,
+                // so they never cover each other; a line joins each name to its layer
+                val txt = L.ic + " " + tr(L.ar)
+                val hw = (txt.length * 6.2f + 28) * d / 2
+                val x = p[0].coerceIn(hw + 4 * d, w - hw - 4 * d)
+                val row = (i / 2) % 2
+                val y = (if (up) min(h * (if (row == 0) .21f else .09f), p[1] - 22 * d) else max(h * (if (row == 0) .79f else .91f), p[1] + 22 * d)).coerceIn(14 * d, h - 14 * d)
+                labs.add(Lab(x, y, txt, null, min(1f, (explode - .3f) * 2), false, has, p[0], p[1], L.col))
             }
         }
         if (v.zonesOn && explode < .25f) {
