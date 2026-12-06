@@ -166,7 +166,8 @@ fun lensPath(p: SimP, f: Fit, inset: Float = 0f): Path {
 /* the clear region of the lens as a path (corridor for progressive, round for single vision) */
 private fun clearPath(p: SimP, f: Fit): Path {
     val path = Path(); val n = 80
-    fun vx(x: Float) = f.x(p.gx + x * G.K); fun vy(y: Float) = f.y(p.gy - (y + 3) * G.K)
+    fun vx(x: Float) = f.x(p.gx + x * G.K)
+    fun vy(y: Float) = f.y(p.gy - (y + 3) * G.K)
     if (p.sv) {
         for (k in 0..n) {
             val a = k / n.toDouble() * PI * 2
@@ -236,13 +237,13 @@ fun drawSim(c: Canvas, w: Float, h: Float, p: SimP, sc: Scene, mk: Masks, f: Fit
         val dv = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFFFFFF.toInt(); strokeWidth = .35f * f.sc }
         val cs = c.save(); c.clipPath(lp); c.drawLine(cxp, 0f, cxp, h, dv); c.restoreToCount(cs)
         if (labels) {
-            val ty = f.y(p.gy - G.LH * G.K) + 3.4f * f.sc; val ts = 2.6f * f.sc
+            val ts = max(2.6f * f.sc, min(w, h) * .04f); val ty = f.y(p.gy - G.LH * G.K) + ts * 1.4f
             pill(c, p.ta.name(), f.x(p.gx - G.LW * G.K / 2), ty, ts, 0xF2E8C46A.toInt(), 0xFF231A04.toInt())
             pill(c, p.tb.name(), f.x(p.gx + G.LW * G.K / 2), ty, ts, 0xF2E8C46A.toInt(), 0xFF231A04.toInt())
         }
     }
     if (p.zones && labels) {
-        val ts = 2.3f * f.sc
+        val ts = max(2.3f * f.sc, min(w, h) * .036f)
         fun vy(y: Float) = f.y(p.gy - (y + 3) * G.K)
         val lx = f.x(p.gx)
         if (p.sv) pill(c, L("✅ منطقة الوضوح", "✅ Clear zone"), lx, vy(-3f), ts, 0xB30A1028.toInt(), -1)

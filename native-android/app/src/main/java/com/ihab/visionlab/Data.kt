@@ -22,9 +22,9 @@ data class Lens(
 }
 
 val BRANDS = listOf(
-    Brand("أو سي", "OC", "كوري", "🇰🇷"),
-    Brand("كلاريفو", "Clarivo", "ياباني", "🇯🇵"),
-    Brand("بريلمان", "Brillmann", "ألماني", "🇩🇪"),
+    Brand("أو سي", "OC", "كورية", "🇰🇷"),
+    Brand("كلاريفو", "Clarivo", "يابانية", "🇯🇵"),
+    Brand("بريلمان", "Brillmann", "ألمانية", "🇩🇪"),
 )
 
 val DESIGNS = listOf(

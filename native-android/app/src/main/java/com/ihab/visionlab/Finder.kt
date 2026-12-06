@@ -178,7 +178,7 @@ fun lossPicture(ctx: android.content.Context, st: AppState, hi: Int, lo: Int): B
     val H = st.lenses[hi]; val Lo = st.lenses[lo]
     val p = SimP(st.sv, Lo, H, st.rx, 80f, 45f, st.scene, split = true)
     val w = 900; val h = 620
-    val bmp = renderSim(ctx, p, 1600, 900, contain = true, labels = true)
+    val bmp = renderSim(ctx, p, 1600, 900, contain = true, labels = false)
     // crop around the lens
     val f = fitContain(1600f, 900f)
     val rx = G.LW * G.K * f.sc; val ry = G.LH * G.K * f.sc
@@ -213,7 +213,7 @@ private fun lossFx(g: Canvas, H: Lens, Lo: Lens, cx: Float, cy: Float, rx: Float
         pa.shader = RadialGradient(x, y, r, android.graphics.Color.argb(97, 255, 255, 255), 0, Shader.TileMode.CLAMP); g.drawCircle(x, y, r, pa); pa.shader = null
     }
     if (lost(4) > 0) repeat((15 + lost(4) * 90).roundToInt()) {
-        val (x, y) = pt(); pa.color = android.graphics.Color.argb(((.35f + rnd() * .35f) * 255).toInt(), 70, 58, 45); g.drawCircle(x, y, (.1f + rnd() * .28f) * u, pa)
+        val (x, y) = pt(); pa.color = android.graphics.Color.argb(((.28f + rnd() * .3f) * 255).toInt(), 70, 58, 45); g.drawCircle(x, y, (.06f + rnd() * .16f) * u, pa)
     }
     if (lost(0) > 0) {
         pa.color = android.graphics.Color.argb(140, 255, 255, 255); pa.strokeWidth = max(1f, .18f * u)

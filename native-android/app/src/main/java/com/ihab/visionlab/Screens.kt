@@ -494,21 +494,21 @@ fun ComparePicker(st: AppState) {
 fun FullSim(st: AppState) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         SimView(st, Modifier.fillMaxSize())
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("✕") { st.full = false }
             Spacer(Modifier.width(8.dp))
             Chip(L("🏷️ المناطق", "🏷️ Zones"), st.zones) { st.zones = !st.zones }
             Spacer(Modifier.weight(1f))
-            Chip(L("🔁 المشهد", "🔁 Scene"), false) { val k = SCENES.indexOfFirst { it.first == st.scene }; st.scene = SCENES[(k + 1) % SCENES.size].first }
-        }
-        Row(Modifier.align(Alignment.BottomCenter).padding(14.dp).clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(if (Lang.en) "‹" else "›") { st.i = (st.i - 1 + st.lenses.size) % st.lenses.size }
-            Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(st.lens.name(), style = MaterialTheme.typography.titleMedium, color = C.ink)
-                Text("${st.lens.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+            Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBtn(if (Lang.en) "‹" else "›") { st.i = (st.i - 1 + st.lenses.size) % st.lenses.size }
+                Column(Modifier.padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(st.lens.name(), style = MaterialTheme.typography.titleSmall, color = C.ink)
+                    Text("${st.lens.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+                }
+                IconBtn(if (Lang.en) "›" else "‹") { st.i = (st.i + 1) % st.lenses.size }
             }
-            IconBtn(if (Lang.en) "›" else "‹") { st.i = (st.i + 1) % st.lenses.size }
+            Spacer(Modifier.weight(1f))
+            Chip(L("🔁 المشهد", "🔁 Scene"), false) { val k = SCENES.indexOfFirst { it.first == st.scene }; st.scene = SCENES[(k + 1) % SCENES.size].first }
         }
     }
 }

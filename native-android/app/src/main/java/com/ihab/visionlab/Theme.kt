@@ -123,4 +123,6 @@ private val EXTRA_EN = mapOf(
     "راحة الشاشة" to "Screen comfort",
     "خفة ونحافة" to "Light & thin",
     "سواقة بالليل" to "Night driving",
+    "صناعة كورية" to "Made in Korea",
+    "صناعة ألمانية" to "Made in Germany",
 )
