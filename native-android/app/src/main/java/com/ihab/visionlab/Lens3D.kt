@@ -147,6 +147,17 @@ fun Lens3DScreen(st: AppState) {
                         detectTransformGestures { _, pan, zoom, _ -> if (zoom != 1f) { v.dZoom *= zoom; v.dPanX += pan.x; v.dPanY += pan.y } else { v.dTheta += pan.x / 220f; v.dPhi += pan.y / 220f } }
                     })
                 LaunchedEffect(Unit) { v.onLabels = { l -> labels = l } }
+                // a thin line from each layer's edge to its name
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    labels.forEach { lb ->
+                        if (lb.zone || lb.ax.isNaN()) return@forEach
+                        val c = if (lb.has) Color(0xFF000000.toInt() or lb.col) else Color(0xFF8D98BF)
+                        val a = lb.alpha.coerceIn(0f, 1f) * .9f
+                        drawLine(c.copy(alpha = a), androidx.compose.ui.geometry.Offset(lb.ax, lb.ay), androidx.compose.ui.geometry.Offset(lb.x, lb.y), strokeWidth = 1.2f * density,
+                            pathEffect = if (lb.has) null else androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4 * density, 3 * density)))
+                        drawCircle(c.copy(alpha = a), 2.6f * density, androidx.compose.ui.geometry.Offset(lb.ax, lb.ay))
+                    }
+                }
                 labels.forEach { lb ->
                     Column(Modifier.layout { m, c -> val p = m.measure(c.copy(minWidth = 0, minHeight = 0)); layout(c.maxWidth, c.maxHeight) { p.place(lb.x.roundToInt() - p.width / 2, lb.y.roundToInt() - p.height / 2) } }
                         .alpha(lb.alpha.coerceIn(0f, 1f))

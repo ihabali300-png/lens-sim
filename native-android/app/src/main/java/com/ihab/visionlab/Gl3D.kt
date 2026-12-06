@@ -179,7 +179,7 @@ class View3D {
     var onLabels: ((List<Lab>) -> Unit)? = null
 }
 
-data class Lab(val x: Float, val y: Float, val t: String, val sub: String?, val alpha: Float, val zone: Boolean, val has: Boolean)
+data class Lab(val x: Float, val y: Float, val t: String, val sub: String?, val alpha: Float, val zone: Boolean, val has: Boolean, val ax: Float = Float.NaN, val ay: Float = Float.NaN, val col: Int = 0)
 
 class LensRenderer(private val ctx: Context, private val v: View3D) : GLSurfaceView.Renderer {
     private var litP = 0; private var flatP = 0; private var bgP = 0
@@ -281,7 +281,7 @@ class LensRenderer(private val ctx: Context, private val v: View3D) : GLSurfaceV
                 val d = ctx.resources.displayMetrics.density
                 val x = p[0].coerceIn(52 * d, w - 52 * d)
                 val y = (p[1] + (if (up) -1 else 1) * (14 + if (i % 4 >= 2) 22 else 0) * d).coerceIn(12 * d, h - 12 * d)
-                labs.add(Lab(x, y, L.ic + " " + tr(L.ar), null, min(1f, (explode - .3f) * 2), false, has))
+                labs.add(Lab(x, y, L.ic + " " + tr(L.ar), null, min(1f, (explode - .3f) * 2), false, has, p[0], p[1], L.col))
             }
         }
         if (v.zonesOn && explode < .25f) {
