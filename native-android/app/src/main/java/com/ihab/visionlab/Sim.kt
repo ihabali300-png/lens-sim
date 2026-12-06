@@ -67,6 +67,7 @@ data class SimP(
     val eyeX: Float = Float.NaN, val eyeY: Float = 0f, val swimA: Float = 0f, val swimPh: Float = 0f,
     val peekName: String? = null, val ffP: Float = -1f, val ffA: Float = 0f,
     val k: Float = G.K, val sw: Float = G.SW, val fs: Boolean = false,
+    val demoK: String? = null, val demoM: Float = 0f,
 ) {
     val live get() = scene == "live" || scene == "photo"
     /* the ready-made scene photos come with a depth map; camera and gallery pictures do not */
@@ -589,6 +590,7 @@ private fun extras(c: Canvas, x0: Float, pw: Float, h: Float, p: SimP, f: Fit, l
     }
     if (p.peekName != null && labels) pill(c, p.peekName, x0 + pw / 2, 26 * d, 14 * d, 0xFFFF8A3D.toInt(), 0xFF1B0C00.toInt())
     if (!p.eyeX.isNaN()) drawEye(c, x0, pw, h, p, f)
+    when (p.demoK) { "straight" -> demoGrid(c, p, f); "thin" -> demoThin(c, x0, p); "eyes" -> demoEyes(c, x0, p) }
     if (p.ffP >= 0 && p.ffA > 0) {
         // FreeForm demo: dots spreading over the lens from the centre outward
         val cx = f.x(p.gx); val cy = f.y(p.gy); val rx = p.lw * p.k * f.sc; val ry = p.lh * p.k * f.sc; val n = 13; val st = rx * 2 / n
@@ -641,4 +643,94 @@ fun renderSim(ctx: Context, p: SimP, w: Int, h: Int, contain: Boolean = false, l
     val f = if (contain) fitContain(w.toFloat(), h.toFloat()) else fitCover(w.toFloat(), h.toFloat())
     drawSim(Canvas(bmp), w.toFloat(), h.toFloat(), q, sc, f, labels)
     return bmp
+}
+
+/* ---------- lens design demos ---------- */
+/* design index while morphing from spherical (0) to the lens's own design */
+private fun demoDes(p: SimP) = p.demoM * p.ta.d
+
+/* straight lines: a grid over the lens, bent at the sides by the design's edge distortion (stronger for spherical) */
+private fun demoGrid(c: Canvas, p: SimP, f: Fit) {
+    val cx = f.x(p.gx); val cy = f.y(p.gy); val Rx = p.lw * p.k * f.sc; val Ry = p.lh * p.k * f.sc; val d = Res.dens
+    val di = demoDes(p); val i0 = di.toInt().coerceIn(0, 2); val fr = di - i0
+    val kd = (DZ[i0] * (1 - fr) + DZ[min(3, i0 + 1)] * fr) * 4f
+    val t0 = clamp(cr0(p, p.ta) / p.lw, .25f, .92f)
+    fun map(x: Float, y: Float): Pair<Float, Float> {
+        val rn = hypot((x - cx) / Rx, (y - cy) / Ry); val tm = clamp((rn - t0) / (1 - t0), 0f, 1.1f); val fc = 1 - kd * tm * tm
+        return (cx + (x - cx) * fc) to (cy + (y - cy) * fc)
+    }
+    val cs = c.save(); c.clipPath(lensPath(p, f))
+    val under = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f * d; color = argb(.35f, 0, 0, 0) }
+    val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.4f * d; color = argb(.85f, 255, 255, 255) }
+    val paths = ArrayList<Path>()
+    for (i in -4..4) {
+        val pv = Path(); val ph = Path()
+        for (j in 0..48) {
+            val s = -1f + 2f * j / 48
+            val (ax, ay) = map(cx + i * Rx / 4.4f, cy + s * Ry); if (j == 0) pv.moveTo(ax, ay) else pv.lineTo(ax, ay)
+            val (bx, by) = map(cx + s * Rx, cy + i * Ry / 4.4f); if (j == 0) ph.moveTo(bx, by) else ph.lineTo(bx, by)
+        }
+        paths.add(pv); if (i in -3..3) paths.add(ph)
+    }
+    paths.forEach { c.drawPath(it, under) }; paths.forEach { c.drawPath(it, line) }
+    c.restoreToCount(cs)
+}
+
+/* a small card in the corner of the picture */
+private fun demoCard(c: Canvas, x0: Float, w: Float, h: Float): RectF {
+    val d = Res.dens; val r = RectF(x0 + 10 * d, 10 * d, x0 + 10 * d + w, 10 * d + h)
+    c.drawRoundRect(r, 14 * d, 14 * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(.9f, 11, 17, 40) })
+    c.drawRoundRect(r, 14 * d, 14 * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = d; color = argb(.6f, 232, 196, 106) })
+    return r
+}
+private fun cardText(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int) =
+    c.drawText(s, x, y, Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Res.bold; textSize = size; color = col; textAlign = Paint.Align.CENTER })
+
+/* the lens seen from the side: spherical is bulged with thick edges, aspheric flatter and thinner, double aspheric flattest */
+private fun demoThin(c: Canvas, x0: Float, p: SimP) {
+    val d = Res.dens; val r = demoCard(c, x0, 170 * d, 150 * d)
+    val di = demoDes(p); val plus = p.e.sph > 0
+    // front and back curves (illustrative shape, minus lens unless the prescription is plus)
+    val cf = .30f - .10f * min(di, 1f) - .06f * max(0f, di - 1); val cb = cf + .45f
+    val a4 = .14f * min(di, 1f) + .08f * max(0f, di - 1)
+    val cxm = r.centerX(); val top = r.top + 14 * d; val hh = 92 * d; val sc = 26 * d
+    fun thick(y: Float) = if (plus) max(.05f, .5f - .45f * y * y + a4 * y * y * y * y) else .07f + .45f * y * y - a4 * y * y * y * y
+    val front = Path(); val back = Path(); val shape = Path()
+    for (j in 0..40) { val y = -1 + 2f * j / 40; val fx = cxm - 14 * d + cf * y * y * sc * 2; val yy = top + (y + 1) / 2 * hh
+        if (j == 0) { front.moveTo(fx, yy); shape.moveTo(fx, yy) } else { front.lineTo(fx, yy); shape.lineTo(fx, yy) } }
+    for (j in 40 downTo 0) { val y = -1 + 2f * j / 40; val fx = cxm - 14 * d + cf * y * y * sc * 2; val bx = fx + thick(y) * sc * 3f; val yy = top + (y + 1) / 2 * hh
+        shape.lineTo(bx, yy); if (j == 40) back.moveTo(bx, yy) else back.lineTo(bx, yy) }
+    shape.close()
+    c.drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(.35f, 150, 190, 255) })
+    val g = 0xFFE8C46A.toInt(); val n = 0xFF7D89B3.toInt()
+    c.drawPath(front, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = (if (di >= .5f) 2.6f else 1.6f) * d; color = if (di >= .5f) g else n })
+    c.drawPath(back, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = (if (di >= 1.5f) 2.6f else 1.6f) * d; color = if (di >= 1.5f) g else n })
+    val name = if (p.demoM < .5f) L("سفريك", "Spherical") else if (p.ta.d == 2) L("دبل أسفريك", "Double aspheric") else L("أسفريك", "Aspheric")
+    cardText(c, name, r.centerX(), r.bottom - 28 * d, 13 * d, if (p.demoM < .5f) -1 else g)
+    cardText(c, if (p.demoM < .5f) L("أطراف أتخن ومنفوخة", "Thicker, bulged edges") else L("أفلت وأرفع على الأطراف", "Flatter, thinner edges"), r.centerX(), r.bottom - 11 * d, 10.5f * d, argb(.85f, 220, 228, 251))
+}
+
+/* the wearer's eyes seen by other people: spherical shrinks (minus) or enlarges (plus) them more */
+private fun demoEyes(c: Canvas, x0: Float, p: SimP) {
+    val d = Res.dens; val r = demoCard(c, x0, 190 * d, 132 * d)
+    val P = if (p.rx.on && p.e.sph != 0f) p.e.sph else -4f
+    val di = demoDes(p); val k = 1.3f * (1.5f - .25f * di)
+    val m = 1f / (1 - .012f * k * P); val s = 1 + (m - 1) * 2.2f      // shown a little stronger so the change reads on a phone
+    val cy = r.top + 50 * d; val ew = 30 * d
+    for (side in listOf(-1, 1)) {
+        val cx = r.centerX() + side * 44 * d
+        val lens = RectF(cx - 38 * d, cy - 26 * d, cx + 38 * d, cy + 26 * d)
+        c.drawRoundRect(lens, 18 * d, 18 * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(.18f, 150, 190, 255) })
+        c.drawRoundRect(lens, 18 * d, 18 * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.5f * d; color = 0xFF12151D.toInt() })
+        val w = ew * s; val hgt = w * .5f
+        val eye = Path().apply { moveTo(cx - w / 2, cy); quadTo(cx, cy - hgt * 1.2f, cx + w / 2, cy); quadTo(cx, cy + hgt * 1.2f, cx - w / 2, cy); close() }
+        c.drawPath(eye, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF4F1EC.toInt() })
+        c.drawCircle(cx, cy, hgt * .62f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5B3A1E.toInt() })
+        c.drawCircle(cx, cy, hgt * .3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF111111.toInt() })
+    }
+    c.drawRect(r.centerX() - 7 * d, cy - 3 * d, r.centerX() + 7 * d, cy, Paint().apply { color = 0xFF12151D.toInt() })
+    val sph = p.demoM < .5f
+    cardText(c, if (sph) L("سفريك", "Spherical") else if (p.ta.d == 2) L("دبل أسفريك", "Double aspheric") else L("أسفريك", "Aspheric"), r.centerX(), r.bottom - 28 * d, 13 * d, if (sph) -1 else 0xFFE8C46A.toInt())
+    cardText(c, if (sph) (if (P < 0) L("العين بتبان أصغر", "Eyes look smaller") else L("العين بتبان أكبر", "Eyes look bigger")) else L("العين أقرب لحجمها الطبيعي", "Eyes closer to their real size"),
+        r.centerX(), r.bottom - 11 * d, 10.5f * d, argb(.85f, 220, 228, 251))
 }

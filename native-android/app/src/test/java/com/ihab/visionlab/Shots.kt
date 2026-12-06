@@ -33,6 +33,10 @@ class Shots {
     @Test fun tint() { val s = st(); s.scene = "door"; s.gx = 110f; s.setTintType("gen8"); s.dk = .6f; s.tintOpen = true; shot("12-tint") { MainScreen(s) } }
     @Test fun cmpCard() { val s = st(); s.cmp = 4; shot("13-cmpcard") { CompareCard(s) } }
     @Test fun frameRx() { val s = st(); s.frame = "round"; s.fsize = "L"; s.rx = Rx(-4f, -1.5f, 90, 2f, on = true, idx = 1.6f); s.peek = true; shot("14-frame-rx") { MainScreen(s) } }
+    @Test fun demoStraight0() { val s = st(true); s.i = 2; s.demo = "straight"; s.demoM = 0f; s.dOv = 0; shot("17-straight-0") { MainScreen(s) } }
+    @Test fun demoStraight1() { val s = st(true); s.i = 2; s.demo = "straight"; s.demoM = 1f; shot("18-straight-1") { MainScreen(s) } }
+    @Test fun demoThin() { val s = st(true); s.i = 3; s.demo = "thin"; s.demoM = 1f; shot("19-thin") { MainScreen(s) } }
+    @Test fun demoEyes() { val s = st(true); s.i = 2; s.demo = "eyes"; s.demoM = 0f; shot("20-eyes") { MainScreen(s) } }
     @Test fun lens3d() { val s = st(); shot("15-3d") { Lens3DScreen(s) } }
     @Test fun lossSv() { val s = st(true, true); shot("09-loss-sv-en") { LossScreen(s, 4, 3) } }
     @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun fullTint() { val s = st(); s.scene = "door"; s.gx = 110f; s.setTintType("photo"); s.dk = .4f; s.tintOpen = true; shot("16-full-tint") { FullSim(s) } }

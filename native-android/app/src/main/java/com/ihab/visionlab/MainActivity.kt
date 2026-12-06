@@ -59,7 +59,11 @@ val TECH = linkedMapOf(
     "fieldmax" to Tech("فيلد ماكس", "مجال أوسع", "وانت ماشي ولافف راسك، الوضوح ماشي معاك", 7000),
     "pathvision" to Tech("باث فيجن", "من غير تمايل", "انتقال ناعم من غير ما الدنيا تتهز حواليك", 7000),
     "neoadapt" to Tech("نيو أدابت", "بتتعود عليك", "انت مش هتتعود على العدسة، العدسة هي اللي هتتعود عليك", 8000),
-    "freeform" to Tech("فري فورم", "نقطة بنقطة", "كل نقطة في العدسة محسوبة لعينك", 6500))
+    "freeform" to Tech("فري فورم", "نقطة بنقطة", "كل نقطة في العدسة محسوبة لعينك", 6500),
+    // lens design demos (aspheric and double aspheric)
+    "straight" to Tech("الخط المستقيم", "أطراف من غير تعويج", "على الجناب العدسة السفريك بتعوّج الخطوط، والتصميم المحسوب بيفردها", 7000),
+    "thin" to Tech("جنب العدسة", "أرفع وأفلت", "نفس المقاس، بس العدسة المحسوبة أفلت وأرفع على الأطراف", 7000),
+    "eyes" to Tech("عينك في عيون الناس", "عين بحجمها الطبيعي", "السفريك بيصغّر عينك أو بيكبّرها في عيون الناس، والتصميم المحسوب بيقلل ده", 7000))
 
 class PenStroke(val path: Path, val color: Color)
 
@@ -107,6 +111,7 @@ class AppState(ctx: Context) {
     var demo by mutableStateOf<String?>(null)
     var demoT by mutableFloatStateOf(0f)
     var demoLab by mutableStateOf("")
+    var demoM by mutableFloatStateOf(0f)
     var ffP by mutableFloatStateOf(-1f)
     var ffA by mutableFloatStateOf(0f)
 
@@ -130,7 +135,7 @@ class AppState(ctx: Context) {
         return SimP(sv, a, if (cmp >= 0 && !peek) lenses[cmp] else a, rx, gx, gy, scene, zones, noLens, split = cmp >= 0 && !peek,
             frame = frame, fsize = fsize, dOv = if (peek) -1 else dOv, tint = tc, dk = dk, tintLine = tint != "none" && (scene == "live" || scene == "photo" || scene == "door"),
             eyeX = if (eyeOn) eyeX else Float.NaN, eyeY = eyeY, swimA = swimA, swimPh = swimPh,
-            peekName = if (peek) L("👓 عدسة عادية: ", "👓 Basic lens: ") + lenses[basicIdx].name() else if (demo != null) demoLab else null, ffP = ffP, ffA = ffA)
+            peekName = if (peek) L("👓 عدسة عادية: ", "👓 Basic lens: ") + lenses[basicIdx].name() else if (demo != null) demoLab else null, ffP = ffP, ffA = ffA, demoK = demo, demoM = demoM)
     }
     /* the tier just below a lens: same brand first, else the closest cheaper one */
     fun lowerOf(k: Int): Int {
@@ -142,9 +147,13 @@ class AppState(ctx: Context) {
     val showLossTag get() = rec?.let { (m, k) -> m == sv && lens.pr < lenses[k].pr } ?: false
     /* which technology demos this lens has (Brillmann only) */
     fun techs(): List<String> {
-        val t = lens; if (t.b != 2) return emptyList()
+        val t = lens
+        // aspheric and double aspheric lenses: the design demos
+        val des = if (t.d == 1 || t.d == 2) listOf("straight", "thin", "eyes") else emptyList()
+        if (t.b != 2) return des
         val k = lenses.filter { it.b == 2 }.indexOf(t)
-        return if (sv) (if (k == 2) listOf("freeform") else emptyList()) else listOf(listOf("fieldmax"), listOf("pathvision"), listOf("neoadapt", "freeform")).getOrElse(k) { emptyList() }
+        val br = if (sv) (if (k == 2) listOf("freeform") else emptyList()) else listOf(listOf("fieldmax"), listOf("pathvision"), listOf("neoadapt", "freeform")).getOrElse(k) { emptyList() }
+        return br + des
     }
     /* how much sun the smart lens is getting now */
     fun exposure(): Float {
@@ -222,6 +231,14 @@ fun App(st: AppState) {
                     val dx = if (ph < .35f) 0f else sin((ph - .35f) / .65f * Math.PI.toFloat() * 2) * 11
                     st.eyeOn = true; st.eyeX = dx * G.K; st.eyeY = -(dy + 3) * G.K
                 }
+                "straight", "thin", "eyes" -> {
+                    // first half: the same lens made spherical, then it turns into its real design
+                    val m = ((t - half) / .5f).coerceIn(0f, 1f); st.demoM = m * m * (3 - 2 * m)
+                    st.dOv = if (m < .5f) 0 else -1
+                    val dn = if (st.lens.d == 2) L("دبل أسفريك", "Double aspheric") else L("أسفريك", "Aspheric")
+                    st.demoLab = if (m < .5f) L("🔵 لو كانت سفريك", "🔵 If it were spherical") else "✓ $mine · $dn"
+                    if (k == "straight") st.gx = sgx + sin(t * 1.6f) * 6
+                }
                 "freeform" -> {
                     val sw = minOf(1f, t / (half * 1.2f)); st.dOv = if (sw < 1) 0 else -1
                     st.demoLab = if (sw < 1) L("🔄 بيتحسب نقطة بنقطة…", "🔄 Calculating point by point…") else "✓ $mine · FreeForm"
@@ -230,7 +247,7 @@ fun App(st: AppState) {
             }
         }
         st.i = si; st.gx = sgx; st.gy = sgy; st.dOv = sdo; st.cmp = scmp; st.eyeOn = seye
-        st.swimA = 0f; st.ffP = -1f; st.ffA = 0f; st.demo = null
+        st.swimA = 0f; st.ffP = -1f; st.ffA = 0f; st.demoM = 0f; st.demo = null
     }
     BackHandler(enabled = !st.home) {
         when {
