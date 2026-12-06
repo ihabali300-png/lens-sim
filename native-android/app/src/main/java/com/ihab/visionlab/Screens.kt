@@ -1,5 +1,7 @@
 package com.ihab.visionlab
 
+import androidx.compose.ui.layout.onSizeChanged
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
@@ -202,39 +204,48 @@ private fun ModeCard(ic: String, t: String, sub: String, count: String, onClick:
 
 /* ---------- the simulator view: drag the lens (or the eye), tap a zone, hold to see a basic lens, draw with the pen ---------- */
 @Composable
-fun SimView(st: AppState, modifier: Modifier, contain: Boolean = false) {
+fun SimView(st: AppState, modifier: Modifier, contain: Boolean = false, full: Boolean = false) {
     val ctx = LocalContext.current
-    val p = st.simP()
-    val fixed = remember(st.scene) { if (st.scene == "live" || st.scene == "photo") null else Res.scene(ctx, st.scene) }
-    val scene = fixed ?: Res.scene(ctx, st.scene)
-    val masks = remember(p.copy(eyeX = 0f, eyeY = 0f, swimA = 0f, swimPh = 0f, peekName = null, ffA = 0f, ffP = 0f), scene) { buildMasks(p, scene) }
-    var fit by remember { mutableStateOf(Fit(1f, 0f, 0f)) }
+    var vw by remember { mutableFloatStateOf(0f) }
+    var vh by remember { mutableFloatStateOf(0f) }
+    val split = st.cmp >= 0 && !st.peek
+    // full screen: the scene gets wider to fill the screen and the lens is drawn a bit bigger
+    val sw = if (full && vw > 0) fullSW(vw, vh, split) else G.SW
+    SideEffect { Live.sw = sw }
+    val k = if (full) (if (split) 1.5f else 1.7f) * (if (st.tint != "none") 62f / 72f else 1f) else G.K
+    val base = st.simP()
+    val p = base.copy(gx = base.gx + (sw - G.SW) / 2, k = k, sw = sw, fs = full)
+    val scene = Res.scene(ctx, st.scene, sw)
+    val fits = remember { arrayOf(listOf(Fit(1f, 0f, 0f))) }
     var dragging by remember { mutableStateOf(false) }
     var cur by remember { mutableStateOf<Path?>(null) }
-    Box(modifier) {
+    val gxMax = 130f + (sw - G.SW) / 2
+    Box(modifier.onSizeChanged { vw = it.width.toFloat(); vh = it.height.toFloat() }) {
         Canvas(Modifier.fillMaxSize()
-            .pointerInput(st.pen, st.eyeOn) {
+            .pointerInput(st.pen, st.eyeOn, sw) {
                 if (st.pen) return@pointerInput
                 detectDragGestures(onDragStart = { dragging = true; st.peek = false }, onDragEnd = { dragging = false }, onDragCancel = { dragging = false }) { ch, d ->
-                    ch.consume()
-                    if (st.eyeOn) st.eyeMove(d.x / fit.sc, d.y / fit.sc)
-                    else { st.gx = (st.gx + d.x / fit.sc).coerceIn(30f, 130f); st.gy = (st.gy + d.y / fit.sc).coerceIn(22f, 70f) }
+                    ch.consume(); val sc = fits[0][0].sc
+                    if (st.eyeOn) st.eyeMove(d.x / sc, d.y / sc)
+                    else { st.gx = (st.gx + d.x / sc).coerceIn(160f - gxMax, gxMax); st.gy = (st.gy + d.y / sc).coerceIn(22f, 70f) }
                 }
             }
-            .pointerInput(st.pen) {
+            .pointerInput(st.pen, sw) {
                 if (st.pen) return@pointerInput
                 detectTapGestures(
                     onPress = {
                         val job = kotlinx.coroutines.MainScope().launch { kotlinx.coroutines.delay(450); if (!dragging) st.peek = true }
                         tryAwaitRelease(); job.cancel(); st.peek = false
                     },
-                    onTap = { o -> val z = zoneAt(st.simP(), fit, o.x, o.y); if (z != 0) st.zones = st.zones xor z }
+                    onTap = { o ->
+                        val f = fits[0].firstOrNull { o.x >= it.x0 && o.x < it.x0 + it.pw } ?: fits[0][0]
+                        val b = st.simP(); val z = zoneAt(b.copy(gx = b.gx + (sw - G.SW) / 2, k = k, sw = sw), f, o.x, o.y); if (z != 0) st.zones = st.zones xor z
+                    }
                 )
             }
         ) {
-            val f = if (contain) fitContain(size.width, size.height) else fitCover(size.width, size.height)
-            fit = f
-            drawIntoCanvas { drawSim(it.nativeCanvas, size.width, size.height, p, scene, masks, f) }
+            val f = if (contain) fitContain(size.width, size.height) else if (full) fitFull(size.width, size.height, sw, false) else fitCover(size.width, size.height, sw)
+            drawIntoCanvas { fits[0] = drawSim(it.nativeCanvas, size.width, size.height, p, scene, f) }
         }
         // the pen draws on top of the simulator
         Canvas(Modifier.fillMaxSize().then(if (st.pen) Modifier.pointerInput(Unit) {
@@ -279,7 +290,7 @@ fun MainScreen(st: AppState) {
     val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { u ->
         if (u != null) try {
             val b = ctx.contentResolver.openInputStream(u).use { android.graphics.BitmapFactory.decodeStream(it) }
-            if (b != null) { Res.photo = Live.toScene(b, 0); st.scene = "photo" }
+            if (b != null) { Res.setPhoto(b); st.scene = "photo" }
         } catch (_: Exception) {}
     }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -658,7 +669,7 @@ fun ComparePicker(st: AppState) {
 @Composable
 fun FullSim(st: AppState) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        SimView(st, Modifier.fillMaxSize())
+        SimView(st, Modifier.fillMaxSize(), full = true)
         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("✕") { st.full = false }
             Spacer(Modifier.width(8.dp))

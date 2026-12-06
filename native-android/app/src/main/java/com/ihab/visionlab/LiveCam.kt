@@ -18,30 +18,22 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import java.util.concurrent.Executors
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /* live camera: every frame becomes a scene (sharp + two blur levels), the lens is drawn over it */
 object Live {
     var scene by mutableStateOf<Scene?>(null)
     var error by mutableStateOf<String?>(null)
-    /* no depth from the camera: far at the top of the picture, near at the bottom */
-    private val q = FloatArray(G.GX * G.GY) { val j = it / G.GX; val v = (j + .5f) / G.GY * G.SH; val t = ((v - 25f) / 60f).coerceIn(0f, 1f); t * t * (3 - 2 * t) }
+    /* the simulator's scene width (grows in full screen), the camera frame is cropped to it */
+    @Volatile var sw = G.SW
 
     fun toScene(src: Bitmap, rot: Int): Scene {
-        // turn the frame upright, then crop the middle to the simulator's 16:9
-        val w = src.width; val h = src.height
-        val rw = if (rot % 180 == 0) w else h; val rh = if (rot % 180 == 0) h else w
-        val cw: Int; val ch: Int
-        if (rw / rh.toFloat() > 16f / 9f) { ch = rh; cw = (rh * 16f / 9f).toInt() } else { cw = rw; ch = (rw * 9f / 16f).toInt() }
-        val out = Bitmap.createBitmap(960, 540, Bitmap.Config.ARGB_8888)
-        val c = android.graphics.Canvas(out)
-        val m = Matrix()
-        m.postTranslate(-w / 2f, -h / 2f); m.postRotate(rot.toFloat())
-        val s = maxOf(960f / rw, 540f / rh)
-        m.postScale(s, s); m.postTranslate(480f, 270f)
-        c.drawBitmap(src, m, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
-        val b1 = Res.blur(Bitmap.createScaledBitmap(out, 320, 180, true), 3)
-        val b2 = Res.blur(Bitmap.createScaledBitmap(out, 128, 72, true), 3)
-        return Scene(out, b1, b2, q)
+        val w = sw; val swi = w.roundToInt()
+        val rw = if (rot % 180 == 0) src.width else src.height; val rh = if (rot % 180 == 0) src.height else src.width
+        // landscape frames get a little zoom, like the web version
+        val out = coverInto(src, 6 * swi, 540, if (rw > rh) 1.15f else 1f, rot)
+        val (b1, b2) = blurChain(out, w)
+        return Scene(out, b1, b2, Res.gradQ(G.gx(w)), G.gx(w), w)
     }
 }
 

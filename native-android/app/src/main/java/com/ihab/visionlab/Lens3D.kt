@@ -286,7 +286,7 @@ fun paintFX(out: Bitmap, sc: Scene, st: AppState, I: (String) -> Float, C: Float
             val px = (i + .5f) / 72 * W2; val py = (j + .5f) / 40 * H2
             val X = ((i + .5f) / 72 - .5f) * 52; val y = (.5f - (j + .5f) / 40) * 36 - 3
             val u = ((px - ox) / dw).coerceIn(0f, .999f); val vv = ((py - oy) / dh).coerceIn(0f, .999f)
-            val q = sc.q[(vv * G.GY).toInt() * G.GX + (u * G.GX).toInt()]
+            val q = sc.q[(vv * G.GY).toInt() * sc.gx + (u * sc.gx).toInt()]
             val nd = (-y / G.L).coerceIn(0f, 1f); val need = nd * nd * (3 - 2 * nd)
             var b = ((abs(need - q) - .14f) * 1.9f).coerceIn(0f, 1f)
             val hw = halfW(p, TZ, y); val side = ((abs(X) - hw) / 4).coerceIn(0f, 1f)
