@@ -406,7 +406,7 @@ fun TintTag(st: AppState, modifier: Modifier) {
             Text((if (Lang.en) t.en else t.ar) + " · " + (if (Lang.en) col.second else col.first) + " · ${(st.dk * 100).roundToInt()}% " + (if (st.exposure() > .5f) "☀️" else "🏠") + dir,
                 fontSize = 12.sp, color = Color.White, fontFamily = Plex, maxLines = 1)
         }
-        Text(tr(t.fact), fontSize = 10.5.sp, color = Color.White.copy(alpha = .8f), fontFamily = Plex, maxLines = 2)
+        Text(tr(t.fact), fontSize = 10.5.sp, color = Color.White.copy(alpha = .8f), fontFamily = Plex, maxLines = 3)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Text("☀️", fontSize = 12.sp); Spacer(Modifier.width(5.dp))
             Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE6EAF3)).border(1.dp, Color.White.copy(alpha = .6f), RoundedCornerShape(4.dp))) {
@@ -714,6 +714,9 @@ fun FullSim(st: AppState) {
             Chip(L("👁️ عينك", "👁️ Eye"), st.eyeOn) { st.eyeOn = !st.eyeOn; if (st.eyeOn) { st.eyeX = 0f; st.eyeY = -2.4f } else st.swimA = 0f }
             Spacer(Modifier.width(6.dp))
             Chip("🕶️", st.tint != "none" || st.tintOpen) { st.tintOpen = !st.tintOpen }
+            // which smart lens is on now; tap to switch between photochromic and Transitions
+            if (st.tint != "none") { Spacer(Modifier.width(6.dp))
+                Chip(if (st.tint == "gen8") L("✨ ترانزشن Gen 8", "✨ Transitions Gen 8") else L("🌗 فوتوكروميك", "🌗 Photochromic"), true) { st.setTintType(if (st.tint == "gen8") "photo" else "gen8") } }
             if (st.techs().isNotEmpty()) { Spacer(Modifier.width(6.dp)); Chip("⚙️", st.demo != null) { st.demo = st.techs().first() } }
             Spacer(Modifier.weight(1f))
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {

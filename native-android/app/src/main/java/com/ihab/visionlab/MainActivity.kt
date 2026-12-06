@@ -42,11 +42,16 @@ class MainActivity : ComponentActivity() {
 
 /* smart (photochromic) lenses: how dark they get and how fast */
 data class Tint(val ar: String, val en: String, val fact: String, val max: Float, val rest: Float, val tOn: Float, val tOff: Float, val cols: List<Triple<String, String, Long>>)
+/* numbers from the makers' published figures:
+   Transitions Signature GEN 8: category 3 outdoors (about 18% light through = ~82% dark), activates in about 35 s,
+   fades back to clear in under 5 minutes, fully clear indoors.
+   standard photochromic: about category 2 outdoors, darkens over a minute or two, clears slowly (about 10 minutes)
+   and keeps a light tint indoors. Times are real seconds; the ⏩ button speeds them up for the demo. */
 val TINTS = linkedMapOf(
-    "photo" to Tint("فوتوكروميك", "Photochromic", "أقصى غمقان 60% · بيصفى في حوالي 10 دقايق", .60f, .05f, 25f, 200f,
-        listOf(Triple("رمادي", "Grey", 0xFF45484D), Triple("بني", "Brown", 0xFF6B4426), Triple("أخضر", "Green", 0xFF37573D))),
-    "gen8" to Tint("ترانزشن Gen 8", "Transitions Gen 8", "بيغمق في حوالي 30 ثانية · بيصفى في حوالي 4 دقايق ونص", .78f, 0f, 8f, 60f,
-        listOf(Triple("رمادي", "Grey", 0xFF3E4146), Triple("بني", "Brown", 0xFF64401F), Triple("أخضر", "Green", 0xFF2F5236), Triple("ياقوتي", "Ruby", 0xFF7A1F3D), Triple("سافير", "Sapphire", 0xFF3F8FD0))))
+    "photo" to Tint("فوتوكروميك", "Photochromic", "أقصى غمقان حوالي 55% (فئة 2) · بيغمق في دقيقة لدقيقتين · بيصفى في حوالي 10 دقايق وبيفضل فيه لون خفيف جوه", .55f, .08f, 40f, 300f,
+        listOf(Triple("رمادي", "Grey", 0xFF6A6660), Triple("بني", "Brown", 0xFF8A6440), Triple("أخضر", "Green", 0xFF5E7058))),
+    "gen8" to Tint("ترانزشن Gen 8", "Transitions Gen 8", "بيغمق لحد فئة 3 (حوالي 82%) في حوالي 35 ثانية · بيصفى في أقل من 5 دقايق · صافي تماماً جوه", .82f, 0f, 15f, 110f,
+        listOf(Triple("رمادي", "Grey", 0xFF2C2F34), Triple("بني", "Brown", 0xFF5A3418), Triple("أخضر", "Green", 0xFF1F4229), Triple("ياقوتي", "Ruby", 0xFF7A1F3D), Triple("سافير", "Sapphire", 0xFF2F7FC4))))
 
 /* Brillmann technology demos */
 data class Tech(val n: String, val m: String, val s: String, val d: Long)
