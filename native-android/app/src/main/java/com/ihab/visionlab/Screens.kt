@@ -395,24 +395,19 @@ fun TintTypes(st: AppState) {
     }
 }
 
-/* small status on the picture: type · colour · how dark now, and a bar from sun to shade */
+/* small status on the picture: colour dot, how dark now, sun or shade, and a thin bar (details are in the panel) */
 @Composable
 fun TintTag(st: AppState, modifier: Modifier) {
     val t = TINTS[st.tint] ?: return; val col = t.cols[st.tcol.coerceIn(0, t.cols.lastIndex)]
-    val tg = st.tintTarget(); val dir = if (tg > st.dk + .01f) L(" · بيغمق…", " · darkening…") else if (tg < st.dk - .01f) L(" · بيصفى…", " · clearing…") else ""
-    Column(modifier.widthIn(max = 250.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xD10D1430)).padding(horizontal = 10.dp, vertical = 5.dp)) {
+    val tg = st.tintTarget(); val dir = if (tg > st.dk + .01f) " ↑" else if (tg < st.dk - .01f) " ↓" else ""
+    Column(modifier.width(132.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xB30D1430)).padding(horizontal = 8.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(11.dp).clip(CircleShape).background(Color(col.third)).border(1.dp, Color.White, CircleShape)); Spacer(Modifier.width(5.dp))
-            Text((if (Lang.en) t.en else t.ar) + " · " + (if (Lang.en) col.second else col.first) + " · ${(st.dk * 100).roundToInt()}% " + (if (st.exposure() > .5f) "☀️" else "🏠") + dir,
-                fontSize = 12.sp, color = Color.White, fontFamily = Plex, maxLines = 1)
+            Box(Modifier.size(9.dp).clip(CircleShape).background(Color(col.third)).border(1.dp, Color.White, CircleShape)); Spacer(Modifier.width(4.dp))
+            Text((if (st.tint == "gen8") "Gen 8" else L("فوتو", "Photo")) + " · ${(st.dk * 100).roundToInt()}% " + (if (st.exposure() > .5f) "☀️" else "🏠") + dir,
+                fontSize = 11.sp, color = Color.White, fontFamily = Plex, maxLines = 1)
         }
-        Text(tr(t.fact), fontSize = 10.5.sp, color = Color.White.copy(alpha = .8f), fontFamily = Plex, maxLines = 3)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            Text("☀️", fontSize = 12.sp); Spacer(Modifier.width(5.dp))
-            Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE6EAF3)).border(1.dp, Color.White.copy(alpha = .6f), RoundedCornerShape(4.dp))) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth((st.dk / t.max).coerceIn(0f, 1f)).background(Color(0xFF111111)))
-            }
-            Spacer(Modifier.width(5.dp)); Text("🏠", fontSize = 12.sp)
+        Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth((st.dk / t.max).coerceIn(0f, 1f)).background(C.gold))
         }
     }
 }
@@ -424,7 +419,9 @@ fun TintPanel(st: AppState) {
         SectionTitle(L("🕶️ العدسات الذكية", "🕶️ Smart lenses"), L("بتغمق في الشمس وبتصفى جوه. حرّك العدسة يمين ناحية الشمس", "Darken in the sun, clear indoors. Move the lens right into the sun"))
         TintTypes(st)
         TINTS[st.tint]?.let { t ->
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
+            Text("ℹ️ " + tr(t.fact), style = MaterialTheme.typography.labelSmall, color = C.soft)
+            Spacer(Modifier.height(10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 t.cols.forEachIndexed { n, c ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { st.tcol = n }) {
