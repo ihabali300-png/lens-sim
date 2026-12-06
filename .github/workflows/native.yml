@@ -1,0 +1,38 @@
+name: Native APK
+on:
+  push:
+    paths: ['native-android/**', '.github/workflows/native.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: native-apk
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '8.7' }
+      - name: Screens (pictures of every screen for review)
+        run: gradle -p native-android testProDebugUnitTest -Proborazzi.test.record=true --no-daemon
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screens, path: native-android/app/build/screens/ }
+      - name: Build
+        run: gradle -p native-android assembleProRelease assembleFriendRelease --no-daemon
+      - run: |
+          cp native-android/app/build/outputs/apk/pro/release/app-pro-release.apk IHAB-Vision-Lab-Pro-S23.apk
+          cp native-android/app/build/outputs/apk/friend/release/app-friend-release.apk IHAB-Vision-Lab-S24.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: native-${{ github.run_number }}
+          name: IHAB Vision Lab Native ${{ github.run_number }}
+          prerelease: true
+          files: |
+            IHAB-Vision-Lab-Pro-S23.apk
+            IHAB-Vision-Lab-S24.apk
