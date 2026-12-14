@@ -22,5 +22,7 @@ class CardShots {
             val b = drawCard(ctx, st)
             File("build/screens/card-$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        val cb = drawCompare(ctx, st, 4, 2)
+        File("build/screens/card-compare.png").outputStream().use { cb.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

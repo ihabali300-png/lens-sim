@@ -64,7 +64,7 @@ private val HERO_IC = mapOf("FreeForm" to "🎯", "PathVision" to "〰️", "Fie
 fun drawCard(ctx: Context, st: AppState): Bitmap {
     val t = st.lens; val W = 1080; val P = 64f; val en = Lang.en; val th = cardTheme(t)
     val sim = renderSim(ctx, st.simP().copy(split = false, zones = ZFAR or ZMID or ZNEAR), W - (2 * P).toInt(), 560)
-    val H = 2400
+    val H = 3400
     val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
     c.drawPaint(Paint().apply { shader = android.graphics.RadialGradient(W / 2f, 520f, 1500f, th.bg0, th.bg1, Shader.TileMode.CLAMP) })
     val rtl = !en
@@ -104,6 +104,33 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
     c.drawRoundRect(r, 30f, 30f, goldStroke(3f)); val r2 = RectF(r.left - 10, r.top - 10, r.right + 10, r.bottom + 10); c.drawRoundRect(r2, 38f, 38f, goldStroke(1f))
     y = r2.bottom + 30
     y = text(tr(t.tag), y, 32f, th.soft, false, center = true) + 26
+    // design note: lens profile icon (front / back face lit in gold when computed) + name + what it gives
+    run {
+        val bx = RectF(P, y, W - P, y + 10); val iw = 120f; val tx0 = if (rtl) P + 28 else P + 28 + iw + 20; val tw = W - 2 * P - 56 - iw - 20
+        val title = L("تصميم ", "Design: ") + if (en) t.design.en else t.design.ar
+        val desc = tr(t.design.tx)
+        fun meas(str: String, sz: Float, bold: Boolean) = StaticLayout.Builder.obtain(str, 0, str.length, tp(sz, 0, bold), tw.toInt()).build().height
+        bx.bottom = y + 24 + meas(title, 34f, true) + 6 + meas(desc, 27f, false) + 24
+        c.drawRoundRect(bx, 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = th.panel })
+        c.drawRoundRect(bx, 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f; shader = foil(bx.left, bx.right); alpha = 120 })
+        var ty = text(title, y + 24, 34f, th.ink, x0 = tx0, w = tw)
+        text(desc, ty + 6, 27f, th.soft, false, x0 = tx0, w = tw)
+        // icon, on the reading-start side
+        val ix = if (rtl) W - P - 28 - iw else P + 28; val ih = iw * .85f; val iy = bx.centerY() - ih / 2
+        val x0 = ix + iw * .12f; val x1 = ix + iw * .48f; val mid = iy + ih / 2
+        val gold = th.gold[1]; val n = 0xFF7D89B3.toInt()
+        val front = android.graphics.Path().apply { moveTo(x0, iy + ih * .08f); quadTo(x0 + iw * .13f, mid, x0, iy + ih * .92f) }
+        val back = android.graphics.Path().apply { moveTo(x1, iy + ih * .08f); quadTo(x1 - iw * .15f, mid, x1, iy + ih * .92f) }
+        val body = android.graphics.Path(front).apply { lineTo(x1, iy + ih * .92f); quadTo(x1 - iw * .15f, mid, x1, iy + ih * .08f); close() }
+        c.drawPath(body, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x4796BEFF })
+        c.drawPath(front, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = iw * (if (t.d >= 1) .06f else .035f); color = if (t.d >= 1) gold else n })
+        c.drawPath(back, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = iw * (if (t.d >= 2) .06f else .035f); color = if (t.d >= 2) gold else n })
+        if (t.d == 3) for (k in 0..4) c.drawCircle(x1 - iw * .07f - kotlin.math.abs(2 - k) * iw * .02f, iy + ih * (.2f + k * .15f), iw * .025f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 })
+        val ex = ix + iw * .78f
+        c.drawPath(android.graphics.Path().apply { moveTo(ix + iw * .98f, mid); quadTo(ex, mid - ih * .25f, ix + iw * .62f, mid); quadTo(ex, mid + ih * .25f, ix + iw * .98f, mid); close() }, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xEBFFFFFF.toInt() })
+        c.drawCircle(ex - iw * .01f, mid, iw * .075f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3B6FD8.toInt() }); c.drawCircle(ex - iw * .02f, mid, iw * .032f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0D1430.toInt() })
+        y = bx.bottom + 26
+    }
     // coatings with gold stars, two columns
     val colW = (W - 2 * P - 24) / 2
     val star = tp(34f, -1); val starOff = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 34f; color = 0x33FFFFFF; typeface = Res.bold }
@@ -126,12 +153,17 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
     // luxury box for the top lenses
     t.lux?.let { lx ->
         y += 14
-        val top = y; var yy = top + 22
-        val tmp = y
-        yy = text(tr(lx.t), yy, 34f, th.ink, center = true, gold = true) + 8
+        // violet "luxury" box, like the lens page
+        val top = y
+        fun meas(str: String, sz: Float, w: Float, bold: Boolean) = StaticLayout.Builder.obtain(str, 0, str.length, tp(sz, 0, bold), w.toInt()).build().height
+        val hgt = 22 + meas(tr(lx.t), 34f, W - 2 * P, true) + 8 + lx.l.sumOf { meas("✦  " + tr(it), 28f, W - 2 * P - 60, false) + 4 } + 22f
+        val box = RectF(P, top, W - P, top + hgt)
+        c.drawRoundRect(box, 26f, 26f, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(box.left, box.top, box.right, box.bottom, 0xFF3A2C6E.toInt(), 0xFF231B4A.toInt(), Shader.TileMode.CLAMP) })
+        c.drawRoundRect(box, 26f, 26f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = 0x99B794F6.toInt() })
+        var yy = top + 22
+        yy = text(tr(lx.t), yy, 34f, 0xFFC9B2FF.toInt(), center = true) + 8
         lx.l.forEach { yy = text("✦  " + tr(it), yy, 28f, th.ink, false, x0 = P + 30, w = W - 2 * P - 60) + 4 }
-        val box = RectF(P, top, W - P, yy + 18)
-        c.drawRoundRect(box, 26f, 26f, goldStroke(2f)); y = box.bottom + 10; if (tmp < 0) y = tmp
+        box.bottom = maxOf(box.bottom, yy + 18); y = box.bottom + 10
     }
     y += 12
     if (!st.sv) y = text("⏳ " + L("التعوّد تقريباً: ", "Adaptation (approx.): ") + adaptTxt(t), y, 29f, th.soft) + 10
@@ -140,10 +172,11 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
     c.drawCircle(W / 2f, sy, sr, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.RadialGradient(W / 2f, sy - 20, sr * 1.2f, th.gold[3], th.gold[0], Shader.TileMode.CLAMP) })
     c.drawCircle(W / 2f, sy, sr - 9, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = 0x99000000.toInt() })
     val sealT = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Res.bold; textSize = 22f; color = 0xFF1A1206.toInt(); textAlign = Paint.Align.CENTER }
-    c.drawText("🛡️", W / 2f, sy - 10, sealT.apply { textSize = 30f }); c.drawText(if (t.years == 2) L("ضمان سنتين", "2-yr warranty") else L("ضمان سنة", "1-yr warranty"), W / 2f, sy + 28, sealT.apply { textSize = 21f })
-    y = sy + sr + 26
+    c.drawText("🛡️", W / 2f, sy - 8, sealT.apply { textSize = 28f }); c.drawText(if (t.years == 2) L("ضمان سنتين", "2-yr warranty") else L("ضمان سنة", "1-yr warranty"), W / 2f, sy + 30, sealT.apply { textSize = 19f })
+    y = sy + sr + 16
+    y = text("🛡️ " + tr(t.w), y, 29f, 0xFF2ECC71.toInt(), center = true) + 14
     y = text(L("محاكاة تقريبية وتوضيحية", "Approximate illustrative simulation"), y, 24f, th.soft, false, center = true) + 30
-    val hh = minOf(H, y.toInt())
+    val hh = minOf(H, y.toInt() + 30)
     // gold frame around the whole card, with small diamonds in the corners
     val fr = RectF(22f, 22f, W - 22f, hh - 22f); c.drawRoundRect(fr, 34f, 34f, goldStroke(2.5f))
     val fr2 = RectF(34f, 34f, W - 34f, hh - 34f); c.drawRoundRect(fr2, 26f, 26f, goldStroke(1f))
@@ -225,29 +258,80 @@ fun copyText(ctx: Context, s: String) {
     try { (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("lens", s)); Toast.makeText(ctx, L("✅ اتنسخ", "✅ Copied"), Toast.LENGTH_SHORT).show() } catch (_: Exception) {}
 }
 
-/* comparison picture: the two lenses side by side over the same view, with their prices and differences */
+/* comparison picture: the two lenses side by side, each with its brand look, main feature, design and gold stars */
 fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
-    val A = st.lenses[a]; val B = st.lenses[b]; val W = 1080; val P = 48f
+    val A = st.lenses[a]; val B = st.lenses[b]; val W = 1080; val P = 56f; val rtl = !Lang.en
     val sim = renderSim(ctx, st.simP().copy(ta = A, tb = B, split = true, zones = 0), W - (2 * P).toInt(), 600)
-    val H = 1500; val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
-    c.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, 0f, H.toFloat(), 0xFF141E48.toInt(), 0xFF080D20.toInt(), Shader.TileMode.CLAMP) })
-    fun t(s: String, x: Float, y: Float, sz: Float, col: Int, al: Paint.Align = Paint.Align.CENTER) = c.drawText(s, x, y, Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sz; color = col; typeface = Res.bold; textAlign = al })
-    t("IHAB Vision Lab · " + L("مقارنة العدستين", "Comparing the two lenses"), W / 2f, 80f, 38f, 0xFFE8C46A.toInt())
-    val r = RectF(P, 120f, W - P, 720f)
-    c.save(); c.clipPath(android.graphics.Path().apply { addRoundRect(r, 36f, 36f, android.graphics.Path.Direction.CW) }); c.drawBitmap(sim, null, r, Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
-    val colW = (W - 2 * P) / 2; var y = 790f
-    listOf(A to P, B to P + colW).forEach { (L0, x) ->
-        t(L0.name(), x + colW / 2, y, 40f, 0xFFEFF2FF.toInt()); t("${L0.pr} " + L("ريال", "SAR"), x + colW / 2, y + 52, 36f, 0xFFE8C46A.toInt())
-        t(if (Lang.en) L0.design.en else L0.design.ar, x + colW / 2, y + 100, 30f, 0xFFA7B1DA.toInt())
+    val H = 3000; val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+    val gold = intArrayOf(0xFFB8892F.toInt(), 0xFFF6E3A6.toInt(), 0xFFC9A24E.toInt(), 0xFFFBEFC4.toInt(), 0xFFA97A28.toInt())
+    fun foil(x0: Float, x1: Float) = LinearGradient(x0, 0f, x1, 0f, gold, null, Shader.TileMode.MIRROR)
+    c.drawPaint(Paint().apply { shader = android.graphics.RadialGradient(W / 2f, 500f, 1500f, 0xFF1A1A22.toInt(), 0xFF050507.toInt(), Shader.TileMode.CLAMP) })
+    fun tp(sz: Float, col: Int, bold: Boolean = true) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sz; color = col; typeface = if (bold) Res.bold else Res.med }
+    fun text(s: String, y: Float, sz: Float, col: Int, x0: Float, w: Float, bold: Boolean = true, center: Boolean = true, goldTxt: Boolean = false): Float {
+        val p = tp(sz, col, bold); if (goldTxt) p.shader = foil(0f, w)
+        val lay = StaticLayout.Builder.obtain(s, 0, s.length, p, w.toInt()).setAlignment(if (center) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
+            .setTextDirection(if (rtl) android.text.TextDirectionHeuristics.RTL else android.text.TextDirectionHeuristics.LTR).build()
+        c.save(); c.translate(x0, y); lay.draw(c); c.restore(); return y + lay.height
     }
-    y += 160
+    var y = P + 10
+    c.drawText("IHAB VISION LAB", W / 2f, y + 34, Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD); textSize = 36f; letterSpacing = .3f; textAlign = Paint.Align.CENTER; shader = foil(W / 2f - 260, W / 2f + 260) })
+    y += 56
+    y = text(L("⚖️ مقارنة العدستين", "⚖️ Comparing the two lenses"), y, 34f, 0xFFF7EFDC.toInt(), P, W - 2 * P) + 22
+    val r = RectF(P, y, W - P, y + 600)
+    c.save(); c.clipPath(android.graphics.Path().apply { addRoundRect(r, 30f, 30f, android.graphics.Path.Direction.CW) }); c.drawBitmap(sim, null, r, Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
+    c.drawRoundRect(r, 30f, 30f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; shader = foil(0f, W.toFloat()) })
+    y = r.bottom + 30
+    // two columns; the simulator shows A on the left half, so A's column is on the left too
+    val gap = 24f; val colW = (W - 2 * P - gap) / 2
+    val cols = listOf(A to P, B to P + colW + gap)
+    val top = y; var bottom = y
+    cols.forEach { (L0, x) ->
+        val th = cardTheme(L0)
+        var yy = top + 24
+        c.drawText(th.word, x + colW / 2, yy + 34, Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD); textSize = 34f; letterSpacing = .25f; textAlign = Paint.Align.CENTER; shader = LinearGradient(x, 0f, x + colW, 0f, th.gold, null, Shader.TileMode.MIRROR) })
+        yy += 50; val sw = 28f; th.stripe.forEachIndexed { k, col -> c.drawRect(x + colW / 2 - 1.5f * sw + k * sw, yy, x + colW / 2 - .5f * sw + k * sw, yy + 5, Paint().apply { color = col }) }
+        yy += 18
+        yy = text(L0.name(), yy, 40f, 0xFFF7EFDC.toInt(), x + 10, colW - 20, goldTxt = th.luxe) + 2
+        val tier = 3 + st.lenses.filter { it.b == L0.b }.indexOf(L0).coerceAtLeast(0)
+        yy = text("★".repeat(tier), yy, 30f, -1, x, colW, goldTxt = true) + 2
+        yy = text("${L0.pr} " + L("ريال", "SAR"), yy, 38f, -1, x, colW, goldTxt = true) + 10
+        val (ha, hb) = heroTech(L0, st.sv)
+        val hr = RectF(x + 14, yy, x + colW - 14, yy + 10)
+        val hh = StaticLayout.Builder.obtain(tr(hb), 0, tr(hb).length, tp(24f, 0), (colW - 60).toInt()).build().height
+        hr.bottom = yy + 16 + 34 + hh + 14
+        c.drawRoundRect(hr, 22f, 22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(hr.left, 0f, hr.right, 0f, th.gold, null, Shader.TileMode.CLAMP) })
+        val ink = 0xFF1A1206.toInt()
+        val y2 = text(tr(ha), yy + 14, 28f, ink, x + 30, colW - 60)
+        text(tr(hb), y2, 24f, ink, x + 30, colW - 60, bold = false)
+        yy = hr.bottom + 16
+        yy = text(L("تصميم ", "Design: ") + if (Lang.en) L0.design.en else L0.design.ar, yy, 28f, 0xFFF7EFDC.toInt(), x, colW) + 4
+        yy = text(tr(L0.design.sub.ifEmpty { L0.design.tx }), yy, 23f, 0xFFB9AE95.toInt(), x + 10, colW - 20, bold = false) + 18
+        bottom = maxOf(bottom, yy)
+    }
+    // the two column panels behind (drawn after measuring, under a translucent layer so text stays on top)
+    cols.forEach { (_, x) -> c.drawRoundRect(RectF(x, top, x + colW, bottom), 26f, 26f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f; shader = foil(x, x + colW); alpha = 150 }) }
+    y = bottom + 30
+    // coatings: one row each, stars for both lenses
+    val star = tp(30f, -1); val off = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 30f; color = 0x33FFFFFF; typeface = Res.bold }
     PROT_L.forEachIndexed { k, n ->
-        t(PROT_IC[k] + " " + tr(n), W / 2f, y, 28f, 0xFFA7B1DA.toInt())
-        listOf(A to P, B to P + colW).forEach { (L0, x) -> for (d in 0 until 5) c.drawCircle(x + colW / 2 - 52 + d * 26, y + 30, 9f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (d < L0.p[k]) 0xFFE8C46A.toInt() else 0x22FFFFFF }) }
-        y += 78
+        text(PROT_IC[k] + " " + tr(n), y, 26f, 0xFFB9AE95.toInt(), P, W - 2 * P)
+        cols.forEach { (L0, x) ->
+            star.shader = foil(x, x + colW)
+            val sx0 = x + colW / 2 - 2.5f * 32
+            for (d in 0 until 5) {
+                val i = if (rtl) 4 - d else d
+                c.drawText("★", sx0 + d * 32, y + 70, if (i < L0.p[k]) star else off)
+            }
+        }
+        y += 86
     }
-    t(L("محاكاة تقريبية وتوضيحية", "Approximate illustrative simulation"), W / 2f, y + 30, 26f, 0xFF7782B0.toInt())
-    return Bitmap.createBitmap(bmp, 0, 0, W, minOf(H, (y + 70).toInt()))
+    y += 10
+    cols.forEach { (L0, x) -> text("🛡️ " + tr(L0.w), y, 24f, 0xFF2ECC71.toInt(), x, colW) }
+    y += 80
+    y = text(L("محاكاة تقريبية وتوضيحية", "Approximate illustrative simulation"), y, 24f, 0xFF8A8270.toInt(), P, W - 2 * P, bold = false) + 40
+    val hh = minOf(H, y.toInt())
+    val fr = RectF(22f, 22f, W - 22f, hh - 22f); c.drawRoundRect(fr, 34f, 34f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.5f; shader = foil(0f, W.toFloat()) })
+    return Bitmap.createBitmap(bmp, 0, 0, W, hh)
 }
 
 @Composable
