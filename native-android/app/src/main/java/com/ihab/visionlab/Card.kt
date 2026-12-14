@@ -17,6 +17,10 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -343,14 +349,52 @@ fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
 @Composable
 fun CompareCard(st: AppState) {
     val ctx = LocalContext.current
-    val b = if (st.cmp >= 0) st.cmp else st.lowerOf(st.i).coerceAtLeast(0)
-    val bmp = remember(st.i, b, st.sv, Lang.en) { drawCompare(ctx, st, st.i, b) }
+    // the two lenses can be changed here: any lens from any brand on each side
+    var ia by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(st.i) }
+    var ib by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(if (st.cmp >= 0) st.cmp else st.lowerOf(st.i).coerceAtLeast(0)) }
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    val bmp = remember(ia, ib, st.sv, Lang.en) { drawCompare(ctx, st, ia, ib) }
     Column(Modifier.fillMaxSize().background(Color(0xF2080D20)).statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("⚖️ مقارنة العدسات", "⚖️ Lens comparison"), style = MaterialTheme.typography.titleMedium, color = C.gold, modifier = Modifier.weight(1f))
             IconBtn("✕") { st.cmpCard = false }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
+        // left picker = left column of the card, whatever the language direction
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0 to ia, 1 to ib).forEach { (k, li) ->
+                    val t = st.lenses[li]; val sel = open == k
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (sel) C.gold.copy(alpha = .18f) else C.card)
+                        .border(1.5.dp, if (sel) C.gold else C.line, RoundedCornerShape(14.dp)).clickable { open = if (sel) -1 else k }.padding(vertical = 8.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(t.brand.flag + " " + t.name() + " ▾", style = MaterialTheme.typography.labelLarge, color = C.ink, maxLines = 1)
+                        Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+                    }
+                }
+            }
+        }
+        if (open >= 0) {
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.card).padding(10.dp)) {
+                Text(if (open == 0) L("اختار العدسة اللي على الشمال", "Pick the left lens") else L("اختار العدسة اللي على اليمين", "Pick the right lens"), style = MaterialTheme.typography.labelMedium, color = C.soft)
+                BRANDS.forEachIndexed { bi, br ->
+                    val ls = st.lenses.withIndex().filter { it.value.b == bi }
+                    if (ls.isEmpty()) return@forEachIndexed
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(br.flag, fontSize = 18.sp)
+                        ls.forEach { (i, t) ->
+                            val cur = (if (open == 0) ia else ib) == i; val other = (if (open == 0) ib else ia) == i
+                            Chip((if (Lang.en) t.en else t.ar) + " · ${t.pr}", cur) {
+                                if (!other) { if (open == 0) ia = i else ib = i; open = -1 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
         Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) { Image(bmp.asImageBitmap(), null, Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)), contentScale = ContentScale.FillWidth) }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
