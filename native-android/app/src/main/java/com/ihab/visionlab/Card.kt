@@ -131,39 +131,45 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
         c.drawCircle(ex - iw * .01f, mid, iw * .075f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3B6FD8.toInt() }); c.drawCircle(ex - iw * .02f, mid, iw * .032f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0D1430.toInt() })
         y = bx.bottom + 26
     }
-    // coatings with gold stars, two columns
-    val colW = (W - 2 * P - 24) / 2
-    val star = tp(34f, -1); val starOff = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 34f; color = 0x33FFFFFF; typeface = Res.bold }
+    // coatings: square tiles, 3 per row, icon on top, name, then gold stars, all centred
+    val gap = 22f; val tw = (W - 2 * P - 2 * gap) / 3; val thh = 230f
+    val star = tp(36f, -1).apply { textAlign = Paint.Align.CENTER }; val starOff = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 36f; color = 0x33FFFFFF; typeface = Res.bold; textAlign = Paint.Align.CENTER }
     PROT_L.forEachIndexed { k, n ->
-        val col = k % 2; val row = k / 2
-        val x = if (rtl) W - P - colW - col * (colW + 24) else P + col * (colW + 24)
-        val yy = y + row * 104
-        val box = RectF(x, yy, x + colW, yy + 90)
-        c.drawRoundRect(box, 20f, 20f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = th.panel })
-        c.drawRoundRect(box, 20f, 20f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f; shader = foil(box.left, box.right); alpha = 120 })
-        text(PROT_IC[k] + " " + tr(n), yy + 8, 27f, th.ink, x0 = x + 18, w = colW - 36)
-        star.shader = foil(x, x + colW)
+        val col = k % 3; val row = k / 3
+        val x = if (rtl) W - P - tw - col * (tw + gap) else P + col * (tw + gap)
+        val yy = y + row * (thh + gap)
+        val box = RectF(x, yy, x + tw, yy + thh)
+        c.drawRoundRect(box, 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = th.panel })
+        c.drawRoundRect(box, 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.4f; shader = foil(box.left, box.right); alpha = 130 })
+        c.drawText(PROT_IC[k], box.centerX(), yy + 72, Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 50f; textAlign = Paint.Align.CENTER })
+        text(tr(n), yy + 96, 27f, th.ink, x0 = x + 10, w = tw - 20, center = true)
+        star.shader = foil(x, x + tw)
         for (d in 0 until 5) {
-            val sx = if (rtl) x + colW - 46 - d * 34 else x + 18 + d * 34
-            c.drawText("★", sx, yy + 80, if (d < t.p[k]) star else starOff)
+            val i = if (rtl) 4 - d else d
+            c.drawText("★", box.centerX() + (d - 2) * 40f, yy + thh - 26, if (i < t.p[k]) star else starOff)
         }
     }
-    y += 3 * 104 + 20
+    y += 2 * thh + gap + 28
     t.tech.take(4).forEach { (a, b) -> y = text("◆  " + tr(a) + ":\u200F " + tr(b), y, 29f, th.ink, false) + 8 }
     // luxury box for the top lenses
     t.lux?.let { lx ->
         y += 14
-        // violet "luxury" box, like the lens page
+        // violet "luxury" section, like the lens page: title, then one square tile per point
         val top = y
-        fun meas(str: String, sz: Float, w: Float, bold: Boolean) = StaticLayout.Builder.obtain(str, 0, str.length, tp(sz, 0, bold), w.toInt()).build().height
-        val hgt = 22 + meas(tr(lx.t), 34f, W - 2 * P, true) + 8 + lx.l.sumOf { meas("✦  " + tr(it), 28f, W - 2 * P - 60, false) + 4 } + 22f
-        val box = RectF(P, top, W - P, top + hgt)
-        c.drawRoundRect(box, 26f, 26f, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(box.left, box.top, box.right, box.bottom, 0xFF3A2C6E.toInt(), 0xFF231B4A.toInt(), Shader.TileMode.CLAMP) })
-        c.drawRoundRect(box, 26f, 26f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = 0x99B794F6.toInt() })
-        var yy = top + 22
-        yy = text(tr(lx.t), yy, 34f, 0xFFC9B2FF.toInt(), center = true) + 8
-        lx.l.forEach { yy = text("✦  " + tr(it), yy, 28f, th.ink, false, x0 = P + 30, w = W - 2 * P - 60) + 4 }
-        box.bottom = maxOf(box.bottom, yy + 18); y = box.bottom + 10
+        y = text(tr(lx.t), y, 36f, 0xFFC9B2FF.toInt(), center = true) + 16
+        val gap = 22f; val n = lx.l.size.coerceAtLeast(1); val tw = (W - 2 * P - (n - 1) * gap) / n; val tht = 230f
+        lx.l.forEachIndexed { k, it ->
+            val x = if (rtl) W - P - tw - k * (tw + gap) else P + k * (tw + gap)
+            val box = RectF(x, y, x + tw, y + tht)
+            c.drawRoundRect(box, 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(box.left, box.top, box.right, box.bottom, 0xFF3A2C6E.toInt(), 0xFF231B4A.toInt(), Shader.TileMode.CLAMP) })
+            c.drawRoundRect(box, 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = 0x99B794F6.toInt() })
+            val s0 = tr(it)
+            val ic = when { "شاش" in it -> "🖥️"; "نظيف" in it -> "💧"; "أنحف" in it || "أخف" in it -> "🪶"; "تعوّد" in it -> "⚡"; "تركيز" in it -> "🎯"; else -> "👁️" }
+            c.drawText(ic, box.centerX(), box.top + 72, Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 48f; textAlign = Paint.Align.CENTER })
+            text(s0, box.top + 98, 26f, th.ink, x0 = x + 12, w = tw - 24, center = true)
+        }
+        y += tht + 18
+        if (top < 0) y = top
     }
     y += 12
     if (!st.sv) y = text("⏳ " + L("التعوّد تقريباً: ", "Adaptation (approx.): ") + adaptTxt(t), y, 29f, th.soft) + 10

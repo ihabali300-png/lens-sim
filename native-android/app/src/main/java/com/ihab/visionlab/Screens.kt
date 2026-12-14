@@ -130,8 +130,8 @@ fun DesIcon(d: Int, size: Dp = 40.dp) {
 
 /* coating rating as gold stars */
 @Composable
-fun Stars(v: Int) {
-    Text(buildString { repeat(5) { append(if (it < v) "★" else "☆") } }, color = C.gold, fontSize = 17.sp, letterSpacing = 1.sp)
+fun Stars(v: Int, size: Int = 17) {
+    Text(buildString { repeat(5) { append(if (it < v) "★" else "☆") } }, color = C.gold, fontSize = size.sp, letterSpacing = 1.sp, maxLines = 1)
 }
 
 @Composable
@@ -560,11 +560,14 @@ fun LensDetails(st: AppState, t: Lens) {
         Spacer(Modifier.height(14.dp))
         Text(L("🛡️ طبقات الحماية", "🛡️ Protective coatings"), style = MaterialTheme.typography.titleSmall, color = C.ink)
         Spacer(Modifier.height(8.dp))
-        FlowRow(maxItemsInEachRow = 2, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PROT_L.forEachIndexed { k, n ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(C.bg2).padding(10.dp)) {
-                    Text(PROT_IC[k] + " " + tr(n), style = MaterialTheme.typography.labelMedium, color = C.ink, maxLines = 1)
-                    Spacer(Modifier.height(4.dp)); Stars(t.p[k])
+                // square tile: icon, name, stars, centred
+                Column(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(C.bg2).border(1.dp, C.gold.copy(alpha = .25f), RoundedCornerShape(16.dp)).padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text(PROT_IC[k], fontSize = 24.sp)
+                    Text(tr(n), style = MaterialTheme.typography.labelMedium, color = C.ink, maxLines = 2, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(4.dp)); Stars(t.p[k], 13)
                 }
             }
         }

@@ -118,6 +118,22 @@ fun L(ar: String, en: String) = if (Lang.en) en else ar
 fun tr(s: String) = Lang.tr(s)
 
 private val EXTRA_EN = mapOf(
+    "تقنية NeoAdapt: العدسة تتكيّف مع عاداتك ووضعيتك" to "NeoAdapt: the lens adapts to your habits and posture",
+    "سطح محسوب: العدسة أنحف وأخف، والأطراف أوضح من السفريك." to "Computed surface: a thinner, lighter lens with clearer edges than spherical.",
+    "الوجهان محسوبان: وضوح أكبر على الأطراف، وعدسة أنحف وأكثر تسطّحاً." to "Both surfaces computed: clearer edges and a thinner, flatter lens.",
+    "انتقال ناعم دون أن تشعر" to "Smooth transition you won't notice",
+    "تتكيّف مع عاداتك ووضعيتك" to "Adapts to your habits and posture",
+    "تقاوم البقع والبصمات" to "Resists stains and smudges",
+    "تصميم تقليدي: الأطراف أسمك، والتشويش على الأطراف يزيد مع المقاسات العالية." to "Traditional design: thicker edges, and side blur grows with higher prescriptions.",
+    "ثبات الرؤية أثناء المشي والقيادة" to "Stable vision while walking and driving",
+    "راحة أكبر أمام الشاشات" to "More comfort in front of screens",
+    "راحة طوال اليوم أمام الشاشات" to "All-day comfort in front of screens",
+    "عدسة أنحف وأكثر تسطّحاً" to "Thinner, flatter lens",
+    "عدسة أنحف وأوضح على الأطراف" to "Thinner lens, clearer at the sides",
+    "عدسة نظيفة دائماً" to "Always-clean lens",
+    "وضوح حاد حتى الأطراف" to "Sharp clarity to the edges",
+    "وضوح كامل حتى أطراف العدسة" to "Full clarity to the lens edges",
+    "تركيز فوري دون إجهاد" to "Instant focus without strain",
     "حدة الوضوح" to "Sharpness",
     "وضوح الأطراف" to "Edge clarity",
     "راحة الشاشة" to "Screen comfort",
