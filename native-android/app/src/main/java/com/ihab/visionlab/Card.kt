@@ -67,6 +67,24 @@ fun heroTech(t: Lens, sv: Boolean): Pair<String, String> {
 private val HERO_IC = mapOf("FreeForm" to "🎯", "PathVision" to "〰️", "FieldMax" to "↔️", "DiamondView" to "💎", "NanoClear Plus" to "🛡️", "فلتر الضوء الأزرق" to "🔵",
     "تصميم أسفريك" to "📐", "أسفريك متقدم" to "📐", "دبل أسفريك" to "📐", "أوسع تصميم كوري" to "↔️", "تصميم رقمي" to "👁️", "تصميم رقمي محسّن" to "👁️")
 
+
+/* design icon: lens seen from the side (front / back face lit in gold when computed, dots for FreeForm) and the eye */
+fun drawDesIcon(c: Canvas, ix: Float, iy: Float, iw: Float, d: Int, gold: Int) {
+    val ih = iw * .85f
+        val x0 = ix + iw * .12f; val x1 = ix + iw * .48f; val mid = iy + ih / 2
+        val n = 0xFF7D89B3.toInt()
+        val front = android.graphics.Path().apply { moveTo(x0, iy + ih * .08f); quadTo(x0 + iw * .13f, mid, x0, iy + ih * .92f) }
+        val back = android.graphics.Path().apply { moveTo(x1, iy + ih * .08f); quadTo(x1 - iw * .15f, mid, x1, iy + ih * .92f) }
+        val body = android.graphics.Path(front).apply { lineTo(x1, iy + ih * .92f); quadTo(x1 - iw * .15f, mid, x1, iy + ih * .08f); close() }
+        c.drawPath(body, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x4796BEFF })
+        c.drawPath(front, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = iw * (if (d >= 1) .06f else .035f); color = if (d >= 1) gold else n })
+        c.drawPath(back, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = iw * (if (d >= 2) .06f else .035f); color = if (d >= 2) gold else n })
+        if (d == 3) for (k in 0..4) c.drawCircle(x1 - iw * .07f - kotlin.math.abs(2 - k) * iw * .02f, iy + ih * (.2f + k * .15f), iw * .025f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 })
+        val ex = ix + iw * .78f
+        c.drawPath(android.graphics.Path().apply { moveTo(ix + iw * .98f, mid); quadTo(ex, mid - ih * .25f, ix + iw * .62f, mid); quadTo(ex, mid + ih * .25f, ix + iw * .98f, mid); close() }, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xEBFFFFFF.toInt() })
+        c.drawCircle(ex - iw * .01f, mid, iw * .075f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3B6FD8.toInt() }); c.drawCircle(ex - iw * .02f, mid, iw * .032f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0D1430.toInt() })
+}
+
 fun drawCard(ctx: Context, st: AppState): Bitmap {
     val t = st.lens; val W = 1080; val P = 64f; val en = Lang.en; val th = cardTheme(t)
     val sim = renderSim(ctx, st.simP().copy(split = false, zones = ZFAR or ZMID or ZNEAR), W - (2 * P).toInt(), 560)
@@ -123,18 +141,7 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
         text(desc, ty + 6, 27f, th.soft, false, x0 = tx0, w = tw)
         // icon, on the reading-start side
         val ix = if (rtl) W - P - 28 - iw else P + 28; val ih = iw * .85f; val iy = bx.centerY() - ih / 2
-        val x0 = ix + iw * .12f; val x1 = ix + iw * .48f; val mid = iy + ih / 2
-        val gold = th.gold[1]; val n = 0xFF7D89B3.toInt()
-        val front = android.graphics.Path().apply { moveTo(x0, iy + ih * .08f); quadTo(x0 + iw * .13f, mid, x0, iy + ih * .92f) }
-        val back = android.graphics.Path().apply { moveTo(x1, iy + ih * .08f); quadTo(x1 - iw * .15f, mid, x1, iy + ih * .92f) }
-        val body = android.graphics.Path(front).apply { lineTo(x1, iy + ih * .92f); quadTo(x1 - iw * .15f, mid, x1, iy + ih * .08f); close() }
-        c.drawPath(body, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x4796BEFF })
-        c.drawPath(front, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = iw * (if (t.d >= 1) .06f else .035f); color = if (t.d >= 1) gold else n })
-        c.drawPath(back, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = iw * (if (t.d >= 2) .06f else .035f); color = if (t.d >= 2) gold else n })
-        if (t.d == 3) for (k in 0..4) c.drawCircle(x1 - iw * .07f - kotlin.math.abs(2 - k) * iw * .02f, iy + ih * (.2f + k * .15f), iw * .025f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 })
-        val ex = ix + iw * .78f
-        c.drawPath(android.graphics.Path().apply { moveTo(ix + iw * .98f, mid); quadTo(ex, mid - ih * .25f, ix + iw * .62f, mid); quadTo(ex, mid + ih * .25f, ix + iw * .98f, mid); close() }, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xEBFFFFFF.toInt() })
-        c.drawCircle(ex - iw * .01f, mid, iw * .075f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3B6FD8.toInt() }); c.drawCircle(ex - iw * .02f, mid, iw * .032f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0D1430.toInt() })
+        drawDesIcon(c, ix, iy, iw, t.d, th.gold[1])
         y = bx.bottom + 26
     }
     // coatings: square tiles, 3 per row, icon on top, name, then gold stars, all centred
@@ -316,6 +323,7 @@ fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
         val y2 = text(tr(ha), yy + 14, 28f, ink, x + 30, colW - 60)
         text(tr(hb), y2, 24f, ink, x + 30, colW - 60, bold = false)
         yy = hr.bottom + 16
+        drawDesIcon(c, x + colW / 2 - 50, yy, 100f, L0.d, th.gold[1]); yy += 92
         yy = text(L("تصميم ", "Design: ") + if (Lang.en) L0.design.en else L0.design.ar, yy, 28f, 0xFFF7EFDC.toInt(), x, colW) + 4
         yy = text(tr(L0.design.sub.ifEmpty { L0.design.tx }), yy, 23f, 0xFFB9AE95.toInt(), x + 10, colW - 20, bold = false) + 18
         bottom = maxOf(bottom, yy)
