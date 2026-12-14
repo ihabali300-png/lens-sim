@@ -68,6 +68,20 @@ private val HERO_IC = mapOf("FreeForm" to "🎯", "PathVision" to "〰️", "Fie
     "تصميم أسفريك" to "📐", "أسفريك متقدم" to "📐", "دبل أسفريك" to "📐", "أوسع تصميم كوري" to "↔️", "تصميم رقمي" to "👁️", "تصميم رقمي محسّن" to "👁️")
 
 
+/* small flag: Germany 3 horizontal bands, Japan white with a red disc, Korea white with a red/blue circle */
+fun drawFlag(c: Canvas, x: Float, y: Float, w: Float, h: Float, b: Int) {
+    val r = RectF(x, y, x + w, y + h); val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    c.save(); c.clipPath(android.graphics.Path().apply { addRoundRect(r, 3f, 3f, android.graphics.Path.Direction.CW) })
+    when (b) {
+        2 -> listOf(0xFF111111, 0xFFD0021B, 0xFFF2C230).forEachIndexed { k, col -> p.color = col.toInt(); c.drawRect(x, y + k * h / 3, x + w, y + (k + 1) * h / 3, p) }
+        1 -> { p.color = -1; c.drawRect(r, p); p.color = 0xFFBC002D.toInt(); c.drawCircle(r.centerX(), r.centerY(), h * .3f, p) }
+        else -> { p.color = -1; c.drawRect(r, p); val cr = h * .3f; p.color = 0xFFCD2E3A.toInt(); c.drawArc(RectF(r.centerX() - cr, r.centerY() - cr, r.centerX() + cr, r.centerY() + cr), 180f, 180f, true, p)
+            p.color = 0xFF0047A0.toInt(); c.drawArc(RectF(r.centerX() - cr, r.centerY() - cr, r.centerX() + cr, r.centerY() + cr), 0f, 180f, true, p) }
+    }
+    c.restore()
+    c.drawRoundRect(r, 3f, 3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f; color = 0x66FFFFFF })
+}
+
 /* design icon: lens seen from the side (front / back face lit in gold when computed, dots for FreeForm) and the eye */
 fun drawDesIcon(c: Canvas, ix: Float, iy: Float, iw: Float, d: Int, gold: Int) {
     val ih = iw * .85f
@@ -106,9 +120,14 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
     // wordmark: letter-spaced serif in gold foil, then the flag stripe
     val wm = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD); textSize = 58f; letterSpacing = .32f; textAlign = Paint.Align.CENTER; shader = foil(W / 2f - 300, W / 2f + 300) }
     c.drawText(th.word, W / 2f, y + 56, wm); y += 84
-    val sw = 46f; th.stripe.forEachIndexed { k, col -> c.drawRect(W / 2f - 1.5f * sw + k * sw, y, W / 2f - .5f * sw + k * sw, y + 7, Paint().apply { color = col }) }
-    y += 26
-    c.drawText(th.mottoEn, W / 2f, y + 26, Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.NORMAL); textSize = 22f; letterSpacing = .3f; textAlign = Paint.Align.CENTER; color = th.soft })
+    run {
+        val org = when (t.b) { 2 -> "GERMAN"; 1 -> "JAPANESE"; else -> "KOREAN" }
+        val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD); textSize = 26f; letterSpacing = .28f; color = th.soft }
+        val fw = 84f; val fh = 22f; val gw = fw + 14 + op.measureText(org); val gx = W / 2f - gw / 2
+        drawFlag(c, gx, y, fw, fh, t.b); c.drawText(org, gx + fw + 14, y + fh - 1, op)
+        y += fh + 14
+    }
+    c.drawText(th.mottoEn.removePrefix("GERMAN ").removePrefix("JAPANESE ").removePrefix("KOREAN "), W / 2f, y + 26, Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.NORMAL); textSize = 22f; letterSpacing = .3f; textAlign = Paint.Align.CENTER; color = th.soft })
     y += 52
     y = text(t.name(), y, 70f, th.ink, center = true, gold = th.luxe) + 2
     // tier stars, like the 3D view: the brand's first lens 3 stars, then 4, then 5
@@ -307,9 +326,15 @@ fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
     cols.forEach { (L0, x) ->
         val th = cardTheme(L0)
         var yy = top + 24
-        c.drawText(th.word, x + colW / 2, yy + 34, Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD); textSize = 34f; letterSpacing = .25f; textAlign = Paint.Align.CENTER; shader = LinearGradient(x, 0f, x + colW, 0f, th.gold, null, Shader.TileMode.MIRROR) })
-        yy += 50; val sw = 28f; th.stripe.forEachIndexed { k, col -> c.drawRect(x + colW / 2 - 1.5f * sw + k * sw, yy, x + colW / 2 - .5f * sw + k * sw, yy + 5, Paint().apply { color = col }) }
-        yy += 18
+        c.drawText(th.word, x + colW / 2, yy + 34, Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD); textSize = 46f; letterSpacing = .22f; textAlign = Paint.Align.CENTER; shader = LinearGradient(x, 0f, x + colW, 0f, th.gold, null, Shader.TileMode.MIRROR) })
+        yy += 62
+        // flag (wider, thicker stripes) next to the origin in small letters
+        val org = when (L0.b) { 2 -> "GERMAN"; 1 -> "JAPANESE"; else -> "KOREAN" }
+        val op = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD); textSize = 22f; letterSpacing = .25f; color = th.soft }
+        val fw = 66f; val fh = 18f; val gw = fw + 12 + op.measureText(org); val gx = x + colW / 2 - gw / 2
+        drawFlag(c, gx, yy, fw, fh, L0.b)
+        c.drawText(org, gx + fw + 12, yy + fh - 1, op)
+        yy += fh + 16
         yy = text(L0.name(), yy, 40f, 0xFFF7EFDC.toInt(), x + 10, colW - 20, goldTxt = th.luxe) + 2
         val tier = 3 + st.lenses.filter { it.b == L0.b }.indexOf(L0).coerceAtLeast(0)
         yy = text("★".repeat(tier), yy, 30f, -1, x, colW, goldTxt = true) + 2
