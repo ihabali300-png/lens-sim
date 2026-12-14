@@ -257,7 +257,11 @@ fun CardScreen(st: AppState) {
             Text(L("🪪 كارت عدستك", "🪪 Your lens card"), style = MaterialTheme.typography.titleMedium, color = C.gold, modifier = Modifier.weight(1f))
             IconBtn("✕") { st.card = false }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
+        var pick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        LensButton(st.lens, pick, Modifier.fillMaxWidth()) { pick = !pick }
+        if (pick) { Spacer(Modifier.height(8.dp)); LensChoices(st, L("اختار العدسة", "Pick a lens"), st.i, -1) { i -> st.i = i; pick = false } }
+        Spacer(Modifier.height(10.dp))
         Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Image(bmp.asImageBitmap(), null, Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)), contentScale = ContentScale.FillWidth)
         }
@@ -379,6 +383,34 @@ fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
     return Bitmap.createBitmap(bmp, 0, 0, W, hh)
 }
 
+/* list of all lenses, one line per brand, to pick one */
+@Composable
+fun LensChoices(st: AppState, title: String, cur: Int, other: Int, onPick: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.card).padding(10.dp)) {
+        Text(title, style = MaterialTheme.typography.labelMedium, color = C.soft)
+        BRANDS.forEachIndexed { bi, br ->
+            val ls = st.lenses.withIndex().filter { it.value.b == bi }
+            if (ls.isEmpty()) return@forEachIndexed
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(br.flag, fontSize = 18.sp)
+                ls.forEach { (i, t) -> Chip((if (Lang.en) t.en else t.ar) + " · ${t.pr}", cur == i) { if (i != other) onPick(i) } }
+            }
+        }
+    }
+}
+
+/* the picked lens shown as a button: flag, name, price */
+@Composable
+fun LensButton(t: Lens, sel: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(if (sel) C.gold.copy(alpha = .18f) else C.card)
+        .border(1.5.dp, if (sel) C.gold else C.line, RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(t.brand.flag + " " + t.name() + " ▾", style = MaterialTheme.typography.labelLarge, color = C.ink, maxLines = 1)
+        Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+    }
+}
+
 @Composable
 fun CompareCard(st: AppState) {
     val ctx = LocalContext.current
@@ -396,36 +428,13 @@ fun CompareCard(st: AppState) {
         // left picker = left column of the card, whatever the language direction
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0 to ia, 1 to ib).forEach { (k, li) ->
-                    val t = st.lenses[li]; val sel = open == k
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (sel) C.gold.copy(alpha = .18f) else C.card)
-                        .border(1.5.dp, if (sel) C.gold else C.line, RoundedCornerShape(14.dp)).clickable { open = if (sel) -1 else k }.padding(vertical = 8.dp, horizontal = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(t.brand.flag + " " + t.name() + " ▾", style = MaterialTheme.typography.labelLarge, color = C.ink, maxLines = 1)
-                        Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
-                    }
-                }
+                listOf(0 to ia, 1 to ib).forEach { (k, li) -> LensButton(st.lenses[li], open == k, Modifier.weight(1f)) { open = if (open == k) -1 else k } }
             }
         }
         if (open >= 0) {
             Spacer(Modifier.height(8.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.card).padding(10.dp)) {
-                Text(if (open == 0) L("اختار العدسة اللي على الشمال", "Pick the left lens") else L("اختار العدسة اللي على اليمين", "Pick the right lens"), style = MaterialTheme.typography.labelMedium, color = C.soft)
-                BRANDS.forEachIndexed { bi, br ->
-                    val ls = st.lenses.withIndex().filter { it.value.b == bi }
-                    if (ls.isEmpty()) return@forEachIndexed
-                    Spacer(Modifier.height(6.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(br.flag, fontSize = 18.sp)
-                        ls.forEach { (i, t) ->
-                            val cur = (if (open == 0) ia else ib) == i; val other = (if (open == 0) ib else ia) == i
-                            Chip((if (Lang.en) t.en else t.ar) + " · ${t.pr}", cur) {
-                                if (!other) { if (open == 0) ia = i else ib = i; open = -1 }
-                            }
-                        }
-                    }
-                }
-            }
+            LensChoices(st, if (open == 0) L("اختار العدسة اللي على الشمال", "Pick the left lens") else L("اختار العدسة اللي على اليمين", "Pick the right lens"),
+                if (open == 0) ia else ib, if (open == 0) ib else ia) { i -> if (open == 0) ia = i else ib = i; open = -1 }
         }
         Spacer(Modifier.height(10.dp))
         Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) { Image(bmp.asImageBitmap(), null, Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)), contentScale = ContentScale.FillWidth) }
