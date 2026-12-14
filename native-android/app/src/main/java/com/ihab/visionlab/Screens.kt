@@ -128,6 +128,12 @@ fun DesIcon(d: Int, size: Dp = 40.dp) {
     }
 }
 
+/* coating rating as gold stars */
+@Composable
+fun Stars(v: Int) {
+    Text(buildString { repeat(5) { append(if (it < v) "★" else "☆") } }, color = C.gold, fontSize = 17.sp, letterSpacing = 1.sp)
+}
+
 @Composable
 fun Dots(v: Int, ref: Int = 5, lostRed: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -523,6 +529,10 @@ fun LensDetails(st: AppState, t: Lens) {
         }
         Spacer(Modifier.height(6.dp))
         Text(tr(t.tag), style = MaterialTheme.typography.bodyMedium, color = C.soft)
+        Spacer(Modifier.height(10.dp))
+        val (ha, hb) = heroTech(t, st.sv)
+        Text("✦ " + tr(ha) + " \u200F· \u200F" + tr(hb), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = C.goldInk, fontFamily = Plex, maxLines = 1,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(C.goldGrad).padding(horizontal = 14.dp, vertical = 6.dp))
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.bg2).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             DesIcon(t.d)
@@ -554,7 +564,7 @@ fun LensDetails(st: AppState, t: Lens) {
             PROT_L.forEachIndexed { k, n ->
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(C.bg2).padding(10.dp)) {
                     Text(PROT_IC[k] + " " + tr(n), style = MaterialTheme.typography.labelMedium, color = C.ink, maxLines = 1)
-                    Spacer(Modifier.height(5.dp)); Dots(t.p[k])
+                    Spacer(Modifier.height(4.dp)); Stars(t.p[k])
                 }
             }
         }
