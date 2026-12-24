@@ -127,7 +127,11 @@ class AppState(ctx: Context) {
     val pins = androidx.compose.runtime.mutableStateListOf<Int>()
     var pinMode by mutableStateOf(false)
     val shortlist get() = pins.size >= 2
-    fun togglePin(k: Int) { if (k in pins) pins.remove(k) else if (pins.size < 3) { pins.add(k); pins.sortBy { lenses[it].pr } } }
+    fun togglePin(k: Int) { if (k in pins) pins.remove(k) else { pins.add(k); pins.sortBy { lenses[it].pr } } }
+    /* open the picking mode with the lens on screen already ticked */
+    fun startPins() { if (pins.isEmpty()) pins.add(i); tintOpen = false; techOpen = false; pinMode = true }
+    /* one lens alone is not a comparison, so it is dropped */
+    fun endPins() { pinMode = false; if (pins.size < 2) pins.clear() else if (i !in pins) i = pins.first() }
     fun step(d: Int) {
         if (shortlist) { val ord = pins.toList(); val p = ord.indexOf(i); i = ord[if (p < 0) 0 else (p + d + ord.size) % ord.size] }
         else i = (i + d + lenses.size) % lenses.size
@@ -262,6 +266,7 @@ fun App(st: AppState) {
     BackHandler(enabled = !st.home) {
         when {
             st.loss != null -> st.loss = null
+            st.pinMode -> st.endPins()
             st.view3d -> st.view3d = false
             st.card -> st.card = false
             st.cmpCard -> st.cmpCard = false
