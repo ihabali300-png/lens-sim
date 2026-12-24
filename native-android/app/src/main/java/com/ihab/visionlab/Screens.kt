@@ -848,9 +848,10 @@ fun FullSim(st: AppState) {
                 }
                 IconBtn(if (Lang.en) "›" else "‹") { st.step(1) }
             }
-            Spacer(Modifier.width(6.dp))
-            Chip(if (st.shortlist) "📌 ${st.pins.size}" else if (st.tint != "none" || st.scene == "live") "📌" else L("📌 قارن بين", "📌 Compare"), st.pinMode || st.shortlist) { if (st.pinMode) st.endPins() else st.startPins() }
             Spacer(Modifier.weight(1f))
+            // the pin sits away from the arrows so a thumb flipping lenses never hits it; gold only while a comparison is set
+            Chip("📌", st.shortlist) { if (st.pinMode) st.endPins() else st.startPins() }
+            Spacer(Modifier.width(6.dp))
             Chip(L("🔁 المشهد", "🔁 Scene"), false) { val k = SCENES.indexOfFirst { it.first == st.scene }; st.scene = SCENES[(k + 1) % SCENES.size].first }
             if (st.scene == "live") { Spacer(Modifier.width(6.dp)); Chip(L("🔴 لايف", "🔴 Live"), true, accent = C.red) {} }
         }
