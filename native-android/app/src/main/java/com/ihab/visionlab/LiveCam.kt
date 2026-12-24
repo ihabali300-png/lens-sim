@@ -53,7 +53,12 @@ fun LiveFeed(active: Boolean) {
                 val an = ImageAnalysis.Builder().setResolutionSelector(sel)
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888).build()
+                @Suppress("DEPRECATION") val disp = (ctx.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay
+                an.targetRotation = disp.rotation
                 an.setAnalyzer(exec) { img ->
+                    // the phone was turned: tell the camera, and drop this frame because it still has the old direction
+                    val now = disp.rotation
+                    if (an.targetRotation != now) { an.targetRotation = now; img.close(); return@setAnalyzer }
                     try { val b = img.toBitmap(); val sc = Live.toScene(b, img.imageInfo.rotationDegrees); ContextCompat.getMainExecutor(ctx).execute { Live.scene = sc } } catch (_: Exception) {}
                     img.close()
                 }
