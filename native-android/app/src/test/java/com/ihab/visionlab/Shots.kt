@@ -43,6 +43,8 @@ class Shots {
     @Test fun pinPick() { val s = st(); s.pinMode = true; s.togglePin(1); s.togglePin(3); shot("22-pin-pick") { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.background(C.bg).padding(12.dp)) { LensPicker(s) } } }
     @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun pinFullPick() { val s = st(); s.i = 1; s.startPins(); s.togglePin(3); s.togglePin(7); shot("25-pin-full-pick") { FullSim(s) } }
     @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun pinFullTint() { val s = st(); s.i = 7; s.setTintType("gen8"); s.tintOpen = false; shot("26-pin-full-tint") { FullSim(s) } }
+    @Test fun pinDialog() { val s = st(); s.i = 1; s.pins.add(1); s.togglePin(3); s.togglePin(7); shot("27-pin-dialog") { Box(Modifier.background(C.bg).padding(16.dp)) { ComparePickerBody(s) {} } } }
+    @Test fun pinSplit() { val s = st(); s.togglePin(1); s.togglePin(3); s.i = 1; s.cmp = 3; s.step(1); assert(s.i == 3 && s.cmp == 1) }
     @Test fun pinLogic() { val s = st(); s.i = 1; s.startPins(); s.endPins(); assert(s.pins.isEmpty())
         s.startPins(); s.togglePin(3); s.togglePin(7); s.togglePin(5); s.endPins(); val seen = (1..8).map { s.step(1); s.i }.toSet(); assert(seen == setOf(1, 3, 5, 7)) { "$seen" } }
     @Test fun pinBar() { val s = st(); s.togglePin(1); s.togglePin(3); s.togglePin(7); s.i = 3; shot("23-pin-bar") { MainScreen(s) } }

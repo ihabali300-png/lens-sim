@@ -133,8 +133,10 @@ class AppState(ctx: Context) {
     /* one lens alone is not a comparison, so it is dropped */
     fun endPins() { pinMode = false; if (pins.size < 2) pins.clear() else if (i !in pins) i = pins.first() }
     fun step(d: Int) {
+        val was = i
         if (shortlist) { val ord = pins.toList(); val p = ord.indexOf(i); i = ord[if (p < 0) 0 else (p + d + ord.size) % ord.size] }
         else i = (i + d + lenses.size) % lenses.size
+        if (cmp == i) cmp = was // side by side: swap, never the same lens twice
     }
     fun setLang(en: Boolean) { Lang.en = en; prefs.edit().putBoolean("en", en).apply() }
     fun setFrame(f: String? = null, s: String? = null) { f?.let { frame = it }; s?.let { fsize = it }; prefs.edit().putString("frame", frame).putString("fsize", fsize).apply() }

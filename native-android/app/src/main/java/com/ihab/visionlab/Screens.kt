@@ -348,7 +348,7 @@ fun MainScreen(st: AppState) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ToolBtn("🏷️", L("المناطق", "Zones"), st.zones != 0, Modifier.weight(1f)) { st.zones = if (st.zones == 0) ZFAR or ZMID or ZNEAR else 0 }
-                ToolBtn("⚖️", if (st.cmp >= 0) L("إلغاء", "Stop") else L("قارن", "Compare"), st.cmp >= 0, Modifier.weight(1f)) { if (st.cmp >= 0) st.cmp = -1 else if (st.pins.size == 2) st.cmp = st.pins.first { it != st.i } .also { if (st.i !in st.pins) st.i = st.pins[0] } else st.cmpPick = true }
+                ToolBtn("⚖️", if (st.cmp >= 0) L("إلغاء", "Stop") else L("قارن", "Compare"), st.cmp >= 0, Modifier.weight(1f)) { if (st.cmp >= 0) st.cmp = -1 else { if (st.pins.isEmpty()) st.pins.add(st.i); st.cmpPick = true } }
                 ToolBtn("👁️", L("حرّك عينك", "Move eye"), st.eyeOn, Modifier.weight(1f)) { st.eyeOn = !st.eyeOn; if (st.eyeOn) { st.eyeX = 0f; st.eyeY = -2.4f } else st.swimA = 0f }
                 ToolBtn("⛶", L("ملء الشاشة", "Full screen"), false, Modifier.weight(1f)) { st.full = true }
             }
@@ -732,24 +732,51 @@ fun WheelDialog(items: List<String>, start: Int, onClose: () -> Unit, onPick: (I
 @Composable
 fun VLThemeLocal(content: @Composable () -> Unit) = VLTheme(content)
 
+/* tick the lenses, then either flip through them with the arrows or see two of them side by side */
 @Composable
 fun ComparePicker(st: AppState) {
-    Dialog(onDismissRequest = { st.cmpPick = false }) {
-        VLThemeLocal {
-            Column(Modifier.clip(RoundedCornerShape(26.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(26.dp)).padding(16.dp)) {
-                Text(L("⚖️ قارن بعدسة تانية", "⚖️ Compare with another lens"), style = MaterialTheme.typography.titleMedium, color = C.ink)
-                Text(L("الشمال العدسة الحالية، واليمين اللي هتختارها", "Left: current lens · Right: the one you pick"), style = MaterialTheme.typography.bodySmall, color = C.soft)
-                Spacer(Modifier.height(10.dp))
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    st.lenses.forEachIndexed { k, t ->
-                        if (k != st.i) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.card2).clickable { st.cmp = k; st.cmpPick = false }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(t.brand.flag + " " + t.name(), style = MaterialTheme.typography.labelLarge, color = C.ink, modifier = Modifier.weight(1f))
-                            Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelMedium, color = C.gold)
-                        }
-                    }
+    fun close() { st.cmpPick = false; st.endPins() }
+    Dialog(onDismissRequest = { close() }) { VLThemeLocal { ComparePickerBody(st) { close() } } }
+}
+
+@Composable
+fun ComparePickerBody(st: AppState, close: () -> Unit) {
+    val n = st.pins.size
+    Column(Modifier.clip(RoundedCornerShape(26.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(26.dp)).padding(16.dp)) {
+        Text(L("⚖️ اختار العدسات اللي هتقارن بينها", "⚖️ Pick the lenses to compare"), style = MaterialTheme.typography.titleMedium, color = C.ink)
+        Text(if (n < 2) L("علّم على عدستين أو أكتر", "Tick two or more") else L("اخترت $n عدسات", "$n lenses picked"), style = MaterialTheme.typography.bodySmall, color = if (n < 2) C.soft else C.gold)
+        Spacer(Modifier.height(10.dp))
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            st.lenses.forEachIndexed { k, t ->
+                val on = k in st.pins
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(if (on) C.gold.copy(alpha = .16f) else C.card2)
+                    .border(if (on) 2.dp else 1.dp, if (on) C.gold else C.line, RoundedCornerShape(14.dp)).clickable { st.togglePin(k) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tick(on)
+                    Text(t.brand.flag + " " + t.name(), style = MaterialTheme.typography.labelLarge, color = C.ink, modifier = Modifier.weight(1f))
+                    Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelMedium, color = C.gold)
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        PickAction(L("⛶ قلّب بينهم في ملء الشاشة", "⛶ Flip through in full screen"), n >= 2, true) { st.cmp = -1; close(); st.full = true }
+        Spacer(Modifier.height(8.dp))
+        PickAction(if (n > 2) L("◫ جنب بعض (لعدستين بس)", "◫ Side by side (two only)") else L("◫ الاتنين جنب بعض", "◫ Side by side"), n == 2, false) { close(); st.cmp = st.pins.first { it != st.i } }
+    }
+}
+
+@Composable
+fun Tick(on: Boolean) {
+    Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (on) C.gold else Color.Transparent).border(1.5.dp, if (on) C.gold else C.soft, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+        if (on) Text("✓", fontSize = 13.sp, lineHeight = 15.sp, color = C.goldInk, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun PickAction(text: String, enabled: Boolean, main: Boolean, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(if (main && enabled) C.gold else C.card2)
+        .border(1.dp, if (enabled) C.gold else C.line, RoundedCornerShape(16.dp)).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = if (!enabled) C.soft.copy(alpha = .6f) else if (main) C.goldInk else C.ink)
     }
 }
 
