@@ -158,7 +158,7 @@ fun Bar(v: Float, color: Brush, modifier: Modifier = Modifier) {
 /* ---------- home ---------- */
 @Composable
 fun HomeScreen(st: AppState) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().topSafe().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ProBadge(); Spacer(Modifier.weight(1f)); LangBtn(st)
         }
@@ -312,7 +312,7 @@ fun MainScreen(st: AppState) {
             if (b != null) { Res.setPhoto(b); st.scene = "photo" }
         } catch (_: Exception) {}
     }
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().topSafe().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(if (Lang.en) "‹" else "›") { st.home = true }
             Spacer(Modifier.width(10.dp))
@@ -729,6 +729,11 @@ fun WheelDialog(items: List<String>, start: Int, onClose: () -> Unit, onPick: (I
         }
     }
 }
+
+/* room for the status bar, also right after leaving full screen when the phone still reports it as hidden */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Modifier.topSafe(): Modifier = windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
 
 /* dialogs get their own window: re-apply text direction there */
 @Composable

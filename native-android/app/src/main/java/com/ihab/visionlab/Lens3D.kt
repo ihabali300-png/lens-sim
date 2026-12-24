@@ -116,7 +116,7 @@ fun Lens3DScreen(st: AppState) {
             delay(66)
         }
     }
-    Column(Modifier.fillMaxSize().background(C.bgGrad).statusBarsPadding().navigationBarsPadding().padding(horizontal = 10.dp)) {
+    Column(Modifier.fillMaxSize().background(C.bgGrad).topSafe().navigationBarsPadding().padding(horizontal = 10.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundBtn("✕") { st.view3d = false }
             Text(L("🔬 عدستك من جوه", "🔬 Your lens inside"), color = C.gold, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))

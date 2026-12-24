@@ -53,6 +53,12 @@ val FRAMES = linkedMapOf(
     "oval" to Frame("بيضاوي", "Oval", "⬭", .66f, 2.1f), "round" to Frame("دائري", "Round", "◯", .94f, 2f))
 val FSIZE = linkedMapOf("S" to Triple("صغير", "Small", .86f), "M" to Triple("وسط", "Medium", 1f), "L" to Triple("كبير", "Large", 1.14f))
 
+/* light zone colours, shared by the picture and the legend on the cards */
+const val ZC_FAR = 0x6EB4FF; const val ZC_MID = 0x5AE1A0; const val ZC_NEAR = 0xFFC35A; const val ZC_SOFT = 0xFF5A78
+fun zoneLegend(sv: Boolean): List<Pair<Int, String>> =
+    if (sv) listOf(ZC_MID to L("وضوح كامل", "Fully clear"), ZC_NEAR to L("وضوح أقل", "Less clear"), ZC_SOFT to L("تشويش الأطراف", "Edge blur"))
+    else listOf(ZC_FAR to L("بعيد", "Far"), ZC_MID to L("متوسط", "Intermediate"), ZC_NEAR to L("قريب", "Near"), ZC_SOFT to L("تشويش الأطراف", "Edge blur"))
+
 /* zone bits */
 const val ZFAR = 1; const val ZMID = 2; const val ZNEAR = 4
 
@@ -68,6 +74,7 @@ data class SimP(
     val peekName: String? = null, val ffP: Float = -1f, val ffA: Float = 0f,
     val k: Float = G.K, val sw: Float = G.SW, val fs: Boolean = false,
     val demoK: String? = null, val demoM: Float = 0f,
+    val zoneTags: Boolean = true,                 // names on the coloured zones
 ) {
     val live get() = scene == "live" || scene == "photo"
     /* the ready-made scene photos come with a depth map; camera and gallery pictures do not */
@@ -296,11 +303,12 @@ private fun edgePath(path: Path, p: SimP, t: Lens, side: Int, y0: Float, y1: Flo
 }
 
 /* the clear region (scene units) */
-private fun clearPath(p: SimP): Path {
+private fun clearPath(p: SimP, more: Float = 0f): Path {
     val path = Path()
     if (p.sv) {
-        edgePath(path, p, p.tb, 1, 0f, 0f)
-        val r0 = p.ta.rc * rxNarrow(p, p.ta); val n = 60
+        val n = 60; val rb = p.tb.rc * rxNarrow(p, p.tb) + more
+        for (j in 0..n) { val a = -PI / 2 + PI * j / n; val u = p.gx + rb * cos(a).toFloat() * p.k; val v = p.gy - rb * .85f * sin(a).toFloat() * p.k; if (j == 0) path.moveTo(u, v) else path.lineTo(u, v) }
+        val r0 = p.ta.rc * rxNarrow(p, p.ta) + more
         for (j in 0..n) { val a = PI / 2 + PI * j / n; path.lineTo(p.gx + r0 * cos(a).toFloat() * p.k, p.gy - r0 * .85f * sin(a).toFloat() * p.k) }
     } else {
         edgePath(path, p, p.tb, 1, 30f, -30f)
@@ -397,19 +405,27 @@ private fun drawPanel(c: Canvas, W: Float, H: Float, p: SimP, sc: Scene, f: Fit,
     c.drawPath(dim, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(.26f, 8, 12, 30) })
     val sl = c.save(); c.clipPath(lp)
     fun vy(y: Float) = p.gy - (y + 3) * p.k
-    val offs = if (p.ta !== p.tb) listOf(-11f, 11f) else listOf(0f)
+    val offs = if (!p.zoneTags) emptyList() else if (p.ta !== p.tb) listOf(-11f, 11f) else listOf(0f)
+    // everything past the clear zone gets a light rose tint, so the size of the clear zone shows at a glance
+    fun ring(inner: Path, outer: Path?, a: Float, col: Int) {
+        val q = Path(inner); if (outer != null) q.addPath(outer) else q.addRect(-200f, -200f, sc.sw + 200, 300f, Path.Direction.CW)
+        q.fillType = Path.FillType.EVEN_ODD; c.drawPath(q, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(a, col shr 16 and 255, col shr 8 and 255, col and 255) })
+    }
     val far = p.zones and ZFAR != 0; val mid = p.zones and ZMID != 0; val near = p.zones and ZNEAR != 0
     if (p.sv) {
         if (p.zones != 0) {
-            val cs = c.save(); c.clipPath(clearPath(p)); c.drawPaint(Paint().apply { color = argb(.24f, 110, 180, 255) }); c.restoreToCount(cs)
-            if (labels) zlabel(c, "✅", L("منطقة الوضوح", "Clear zone"), L("هنا الرؤية واضحة", "Sharp vision here"), p.gx, vy(-3f), s)
+            val clear = clearPath(p); val mild = clearPath(p, 5f)
+            c.drawPath(clear, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(.22f, 90, 225, 160) })
+            ring(clear, mild, .26f, ZC_NEAR); ring(mild, null, .21f, ZC_SOFT)
+            if (labels && p.zoneTags) zlabel(c, "✅", L("منطقة الوضوح", "Clear zone"), L("هنا الرؤية واضحة", "Sharp vision here"), p.gx, vy(-3f), s)
         }
     } else {
+        if (far && mid && near) ring(clearPath(p), null, .19f, ZC_SOFT)
         if (far) { zoneFill(c, p, 30f, G.zf(), 110, 180, 255); if (labels) offs.forEach { zlabel(c, "🚗", L("بعيد", "Far"), L("أكتر من 2 متر", "Over 2 m"), p.gx + it, vy(7f), s) } }
         if (mid) { zoneFill(c, p, G.zf(), G.zn(), 90, 225, 160); if (labels) offs.forEach { zlabel(c, "💻", L("متوسط", "Intermediate"), L("من 60 سم لمتر", "60 cm to 1 m"), p.gx + it * .5f, vy(-.55f * G.L), s) } }
         if (near) { zoneFill(c, p, G.zn(), -30f, 255, 195, 90); if (labels) offs.forEach { zlabel(c, "📖", L("قريب", "Near"), L("من 35 لـ 40 سم", "35 to 40 cm"), p.gx + it * .5f, vy(-G.L - 3.2f), s) } }
     }
-    if (p.zones != 0) {
+    if (p.zones != 0 && p.zoneTags) {
         val fy = vy(0f); val cp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(.55f, 255, 255, 255); strokeWidth = .3f; style = Paint.Style.STROKE }
         c.drawLine(p.gx - 2, fy, p.gx + 2, fy, cp); c.drawLine(p.gx, fy - 2, p.gx, fy + 2, cp)
     }
@@ -427,7 +443,7 @@ private fun drawPanel(c: Canvas, W: Float, H: Float, p: SimP, sc: Scene, f: Fit,
     }
     if (p.ta !== p.tb) {
         c.drawLine(p.gx, p.gy - 40, p.gx, p.gy + 40, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(.9f, 255, 255, 255); strokeWidth = .45f })
-        if (labels) { scenePill(c, p.ta.name(), p.gx - 20, p.gy - p.lh * p.k + 7, s); scenePill(c, p.tb.name(), p.gx + 20, p.gy - p.lh * p.k + 7, s) }
+        if (labels) { val hw = p.lw * p.k; val w = .74f * hw; scenePill(c, p.ta.name(), p.gx - .42f * hw, p.gy - p.lh * p.k + 7.5f, s, w); scenePill(c, p.tb.name(), p.gx + .42f * hw, p.gy - p.lh * p.k + 7.5f, s, w) }
     }
     c.restoreToCount(sl)
     val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = if (r.on) .9f else 2.4f; color = 0xFF12151D.toInt() }
@@ -463,10 +479,12 @@ private fun zlabel(c: Canvas, icon: String, str: String, sub: String, x0: Float,
 }
 
 /* gold name pill over each half of a compared lens */
-private fun scenePill(c: Canvas, str: String, x0: Float, y0: Float, s: Float) {
+private fun scenePill(c: Canvas, str: String, x0: Float, y0: Float, s: Float, maxW: Float) {
     val cs = c.save(); c.scale(1 / s, 1 / s); val x = x0 * s; val y = y0 * s
     val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Res.bold; textSize = 3.1f * s; textAlign = Paint.Align.CENTER; color = 0xFF231A04.toInt() }
-    val w = tp.measureText(str) + 4 * s
+    // long names get smaller instead of being cut by the lens edge
+    val room = (maxW - 3) * s; val tw = tp.measureText(str); if (tw > room) tp.textSize *= room / tw
+    val w = tp.measureText(str) + 3 * s
     c.drawRect(x - w / 2, y - 2.6f * s, x + w / 2, y + 2.6f * s, Paint().apply { color = argb(.95f, 240, 195, 106) })
     c.drawText(str, x, y + (.1f + 3.1f * .35f) * s, tp)
     c.restoreToCount(cs)

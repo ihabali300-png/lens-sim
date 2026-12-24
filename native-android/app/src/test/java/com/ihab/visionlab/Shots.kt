@@ -51,6 +51,7 @@ class Shots {
         var d = 0; val seen = listOf(0f, -30f, -45f, -30f, -25f, -10f).map { d = tiltTarget(it, d); d }
         assert(seen == listOf(0, 0, 2, 2, 2, 0)) { "$seen" }
     }
+    @Test fun cmpZones() { val s = st(); s.open(true); s.i = 2; s.cmp = 0; shot("30-cmp") { CompareCard(s) } }
     @Test fun pinLogic() { val s = st(); s.i = 1; s.startPins(); s.endPins(); assert(s.pins.isEmpty())
         s.startPins(); s.togglePin(3); s.togglePin(7); s.togglePin(5); s.endPins(); val seen = (1..8).map { s.step(1); s.i }.toSet(); assert(seen == setOf(1, 3, 5, 7)) { "$seen" } }
     @Test fun pinBar() { val s = st(); s.togglePin(1); s.togglePin(3); s.togglePin(7); s.i = 3; shot("23-pin-bar") { MainScreen(s) } }

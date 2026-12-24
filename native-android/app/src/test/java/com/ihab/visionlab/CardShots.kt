@@ -13,6 +13,12 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class CardShots {
+    @Test fun zones() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>(); File("build/screens").mkdirs()
+        val out = { n: String, b: Bitmap -> File("build/screens/$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; Unit }
+        val sv = AppState(ctx).apply { open(true); setLang(false) }; out("z-sv", drawCompare(ctx, sv, 2, 0))
+        val pr = AppState(ctx).apply { open(false); setLang(false) }; out("z-prog", drawCompare(ctx, pr, 8, 0)); pr.i = 7; out("z-card", drawCard(ctx, pr))
+    }
     @Test fun cards() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         File("build/screens").mkdirs()

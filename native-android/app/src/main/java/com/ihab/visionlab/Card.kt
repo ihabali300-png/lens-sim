@@ -99,6 +99,20 @@ fun drawDesIcon(c: Canvas, ix: Float, iy: Float, iw: Float, d: Int, gold: Int) {
         c.drawCircle(ex - iw * .01f, mid, iw * .075f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3B6FD8.toInt() }); c.drawCircle(ex - iw * .02f, mid, iw * .032f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0D1430.toInt() })
 }
 
+/* colour dots with their meaning, centred under the picture; returns the bottom */
+private fun drawLegend(c: Canvas, sv: Boolean, cx: Float, y: Float, sz: Float, ink: Int, rtl: Boolean): Float {
+    val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Res.med; textSize = sz; color = ink }
+    val it = zoneLegend(sv); val dot = sz * .8f; val g1 = sz * .4f; val g2 = sz * 1.3f
+    val tot = it.sumOf { (dot + g1 + tp.measureText(it.second)).toDouble() }.toFloat() + g2 * (it.size - 1)
+    var x = if (rtl) cx + tot / 2 else cx - tot / 2; val my = y + sz * .75f
+    it.forEach { (col, s) ->
+        val w = tp.measureText(s); val dc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col or (0xFF shl 24) }
+        if (rtl) { c.drawCircle(x - dot / 2, my, dot / 2, dc); c.drawText(s, x - dot - g1 - w, my + sz * .35f, tp); x -= dot + g1 + w + g2 }
+        else { c.drawCircle(x + dot / 2, my, dot / 2, dc); c.drawText(s, x + dot + g1, my + sz * .35f, tp); x += dot + g1 + w + g2 }
+    }
+    return y + sz * 1.5f
+}
+
 fun drawCard(ctx: Context, st: AppState): Bitmap {
     val t = st.lens; val W = 1080; val P = 64f; val en = Lang.en; val th = cardTheme(t)
     val sim = renderSim(ctx, st.simP().copy(split = false, zones = ZFAR or ZMID or ZNEAR), W - (2 * P).toInt(), 560)
@@ -145,7 +159,7 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
     val r = RectF(P, y, W - P, y + 560)
     c.save(); c.clipPath(android.graphics.Path().apply { addRoundRect(r, 30f, 30f, android.graphics.Path.Direction.CW) }); c.drawBitmap(sim, null, r, Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
     c.drawRoundRect(r, 30f, 30f, goldStroke(3f)); val r2 = RectF(r.left - 10, r.top - 10, r.right + 10, r.bottom + 10); c.drawRoundRect(r2, 38f, 38f, goldStroke(1f))
-    y = r2.bottom + 30
+    y = drawLegend(c, st.sv, W / 2f, r2.bottom + 18, 26f, th.ink, rtl) + 20
     y = text(tr(t.tag), y, 32f, th.soft, false, center = true) + 26
     // design note: lens profile icon (front / back face lit in gold when computed) + name + what it gives
     run {
@@ -252,7 +266,7 @@ fun shareCard(ctx: Context, b: Bitmap) {
 fun CardScreen(st: AppState) {
     val ctx = LocalContext.current
     val bmp = remember(st.i, st.sv, Lang.en, st.scene, st.frame, st.fsize, st.rx) { drawCard(ctx, st) }
-    Column(Modifier.fillMaxSize().background(Color(0xF2080D20)).statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(Color(0xF2080D20)).topSafe().navigationBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("🪪 كارت عدستك", "🪪 Your lens card"), style = MaterialTheme.typography.titleMedium, color = C.gold, modifier = Modifier.weight(1f))
             IconBtn("✕") { st.card = false }
@@ -303,7 +317,7 @@ fun copyText(ctx: Context, s: String) {
 /* comparison picture: the two lenses side by side, each with its brand look, main feature, design and gold stars */
 fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
     val A = st.lenses[a]; val B = st.lenses[b]; val W = 1080; val P = 56f; val rtl = !Lang.en
-    val sim = renderSim(ctx, st.simP().copy(ta = A, tb = B, split = true, zones = 0), W - (2 * P).toInt(), 600)
+    val sim = renderSim(ctx, st.simP().copy(ta = A, tb = B, split = true, zones = ZFAR or ZMID or ZNEAR, zoneTags = false), W - (2 * P).toInt(), 600)
     val H = 3000; val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
     val gold = intArrayOf(0xFFB8892F.toInt(), 0xFFF6E3A6.toInt(), 0xFFC9A24E.toInt(), 0xFFFBEFC4.toInt(), 0xFFA97A28.toInt())
     fun foil(x0: Float, x1: Float) = LinearGradient(x0, 0f, x1, 0f, gold, null, Shader.TileMode.MIRROR)
@@ -322,7 +336,7 @@ fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
     val r = RectF(P, y, W - P, y + 600)
     c.save(); c.clipPath(android.graphics.Path().apply { addRoundRect(r, 30f, 30f, android.graphics.Path.Direction.CW) }); c.drawBitmap(sim, null, r, Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
     c.drawRoundRect(r, 30f, 30f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; shader = foil(0f, W.toFloat()) })
-    y = r.bottom + 30
+    y = drawLegend(c, st.sv, W / 2f, r.bottom + 22, 26f, 0xFFF7EFDC.toInt(), rtl) + 24
     // two columns; the simulator shows A on the left half, so A's column is on the left too
     val gap = 24f; val colW = (W - 2 * P - gap) / 2
     val cols = listOf(A to P, B to P + colW + gap)
@@ -406,8 +420,12 @@ fun LensButton(t: Lens, sel: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(14.dp)).background(if (sel) C.gold.copy(alpha = .18f) else C.card)
         .border(1.5.dp, if (sel) C.gold else C.line, RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(t.brand.flag + " " + t.name() + " ▾", style = MaterialTheme.typography.labelLarge, color = C.ink, maxLines = 1)
-        Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+        // brand on its own line, so a long name always fits; the text keeps its own direction even inside a left-to-right row
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (Lang.en) androidx.compose.ui.unit.LayoutDirection.Ltr else androidx.compose.ui.unit.LayoutDirection.Rtl) {
+            Text(t.brand.flag + " " + (if (Lang.en) t.brand.en else t.brand.ar), style = MaterialTheme.typography.labelSmall, color = C.soft, maxLines = 1)
+            Text(t.tier() + " ▾", style = MaterialTheme.typography.labelLarge, color = C.ink, maxLines = 1)
+            Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+        }
     }
 }
 
@@ -419,7 +437,7 @@ fun CompareCard(st: AppState) {
     var ib by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(if (st.cmp >= 0) st.cmp else st.lowerOf(st.i).coerceAtLeast(0)) }
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(-1) }
     val bmp = remember(ia, ib, st.sv, Lang.en) { drawCompare(ctx, st, ia, ib) }
-    Column(Modifier.fillMaxSize().background(Color(0xF2080D20)).statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(Color(0xF2080D20)).topSafe().navigationBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("⚖️ مقارنة العدسات", "⚖️ Lens comparison"), style = MaterialTheme.typography.titleMedium, color = C.gold, modifier = Modifier.weight(1f))
             IconBtn("✕") { st.cmpCard = false }

@@ -98,7 +98,7 @@ fun FinderScreen(st: AppState) {
     var step by remember { mutableIntStateOf(0) }
     val ans = remember { mutableStateMapOf<String, String>() }
     val day = remember { mutableStateListOf<String>() }
-    Column(Modifier.fillMaxSize().background(C.bgGrad).statusBarsPadding().navigationBarsPadding().padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(C.bgGrad).topSafe().navigationBarsPadding().padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (step < 5) L("سؤال ${step + 1} من 5", "Question ${step + 1} of 5") else L("✨ أنسب عدسة ليك", "✨ Your best lens"),
                 style = MaterialTheme.typography.labelLarge, color = C.gold, modifier = Modifier.weight(1f))
@@ -230,7 +230,7 @@ fun LossScreen(st: AppState, hi: Int, lo: Int) {
     val H = st.lenses[hi]; val Lo = st.lenses[lo]
     val pic = remember(hi, lo, st.sv, Lang.en) { lossPicture(ctx, st, hi, lo).asImageBitmap() }
     val df = H.pr - Lo.pr; val pd = df / (H.years * 365f)
-    Column(Modifier.fillMaxSize().background(C.bgGrad).statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(C.bgGrad).topSafe().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("⚖️ هتخسر إيه لو نزلت فئة", "⚖️ What you lose going a tier down"), style = MaterialTheme.typography.labelLarge, color = C.gold, modifier = Modifier.weight(1f))
             IconBtn("✕") { st.loss = null }
