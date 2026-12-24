@@ -840,7 +840,7 @@ fun FullSim(st: AppState) {
             Spacer(Modifier.weight(1f))
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn(if (Lang.en) "‹" else "›") { st.step(-1) }
-                Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable { if (st.pinMode) st.endPins() else st.startPins() }.padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(st.lens.name(), style = MaterialTheme.typography.titleSmall, color = C.ink)
                     Text("${st.lens.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
                 }
