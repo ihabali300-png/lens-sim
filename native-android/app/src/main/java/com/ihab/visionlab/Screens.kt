@@ -335,6 +335,7 @@ fun MainScreen(st: AppState) {
                     style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .8f), textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 3.dp))
             }
+            if (st.shortlist) { Spacer(Modifier.height(8.dp)); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ShortlistBar(st, Modifier.horizontalScroll(rememberScrollState())) } }
             // the smart lens panel opens right under the picture, so it is seen at once
             if (st.tintOpen) { Spacer(Modifier.height(10.dp)); TintPanel(st) }
             Spacer(Modifier.height(10.dp))
@@ -347,7 +348,7 @@ fun MainScreen(st: AppState) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ToolBtn("🏷️", L("المناطق", "Zones"), st.zones != 0, Modifier.weight(1f)) { st.zones = if (st.zones == 0) ZFAR or ZMID or ZNEAR else 0 }
-                ToolBtn("⚖️", if (st.cmp >= 0) L("إلغاء", "Stop") else L("قارن", "Compare"), st.cmp >= 0, Modifier.weight(1f)) { if (st.cmp >= 0) st.cmp = -1 else st.cmpPick = true }
+                ToolBtn("⚖️", if (st.cmp >= 0) L("إلغاء", "Stop") else L("قارن", "Compare"), st.cmp >= 0, Modifier.weight(1f)) { if (st.cmp >= 0) st.cmp = -1 else if (st.pins.size == 2) st.cmp = st.pins.first { it != st.i } .also { if (st.i !in st.pins) st.i = st.pins[0] } else st.cmpPick = true }
                 ToolBtn("👁️", L("حرّك عينك", "Move eye"), st.eyeOn, Modifier.weight(1f)) { st.eyeOn = !st.eyeOn; if (st.eyeOn) { st.eyeX = 0f; st.eyeY = -2.4f } else st.swimA = 0f }
                 ToolBtn("⛶", L("ملء الشاشة", "Full screen"), false, Modifier.weight(1f)) { st.full = true }
             }
@@ -485,31 +486,62 @@ fun ToolBtn(ic: String, t: String, on: Boolean, modifier: Modifier, onClick: () 
 
 @Composable
 fun LensPicker(st: AppState) {
-    val brand = st.lens.b
+    var view by remember(st.sv) { mutableIntStateOf(st.lens.b) }
+    LaunchedEffect(st.i) { if (!st.pinMode) view = st.lens.b }
+    val brand = view
     Card {
-        SectionTitle(L("اختار العدسة", "Choose the lens"))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { SectionTitle(L("اختار العدسة", "Choose the lens")) }
+            // shortlist: pick 2 or 3 lenses to compare, the arrows then go round these only
+            Text(if (st.pinMode) L("✓ تم", "✓ Done") else L("📌 قائمة مقارنة", "📌 Compare list"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                color = if (st.pinMode) C.goldInk else C.gold, modifier = Modifier.clip(RoundedCornerShape(50)).background(if (st.pinMode) C.gold else Color.Transparent)
+                    .border(1.dp, C.gold, RoundedCornerShape(50)).clickable { st.pinMode = !st.pinMode; if (!st.pinMode && st.shortlist && st.i !in st.pins) st.i = st.pins.first() }.padding(horizontal = 12.dp, vertical = 6.dp))
+        }
+        if (st.pinMode) Text(L("اختار من 2 لـ 3 عدسات من أي ماركة (${st.pins.size} من 3)", "Pick 2 to 3 lenses from any brand (${st.pins.size} of 3)"), style = MaterialTheme.typography.labelSmall, color = C.soft, modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.bg2).padding(4.dp)) {
             BRANDS.forEachIndexed { k, b ->
                 val on = k == brand
+                val cnt = st.pins.count { st.lenses[it].b == k }
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) C.gold else Color.Transparent).clickable {
-                    st.i = st.lenses.indexOfFirst { it.b == k }
+                    view = k; if (!st.pinMode) st.i = st.lenses.indexOfFirst { it.b == k }
                 }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                    Text(b.flag + " " + if (Lang.en) b.en else b.ar, style = MaterialTheme.typography.labelMedium, color = if (on) C.goldInk else C.soft, fontWeight = FontWeight.Bold)
+                    Text(b.flag + " " + (if (Lang.en) b.en else b.ar) + if (cnt > 0) " 📌$cnt" else "", style = MaterialTheme.typography.labelMedium, color = if (on) C.goldInk else C.soft, fontWeight = FontWeight.Bold)
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             st.lenses.withIndex().filter { it.value.b == brand }.forEach { (k, t) ->
-                val on = k == st.i
+                val pinned = k in st.pins
+                val on = if (st.pinMode) pinned else k == st.i
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) C.gold.copy(alpha = .16f) else C.card2)
-                    .border(if (on) 2.dp else 1.dp, if (on) C.gold else C.line, RoundedCornerShape(16.dp)).clickable { st.i = k }.padding(vertical = 10.dp, horizontal = 6.dp),
+                    .border(if (on) 2.dp else 1.dp, if (on) C.gold else C.line, RoundedCornerShape(16.dp)).clickable { if (st.pinMode) st.togglePin(k) else st.i = k }.padding(vertical = 10.dp, horizontal = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(t.tier(), style = MaterialTheme.typography.titleSmall, color = C.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text((if (pinned) "📌 " else "") + t.tier(), style = MaterialTheme.typography.titleSmall, color = C.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
                 }
             }
         }
+    }
+}
+
+/* the shortlist as a row of chips: tap one to show it, ✕ goes back to all lenses */
+@Composable
+fun ShortlistBar(st: AppState, modifier: Modifier = Modifier) {
+    if (!st.shortlist) return
+    Row(modifier.clip(RoundedCornerShape(50)).background(Color(0xE60B1128)).border(1.dp, C.gold.copy(alpha = .6f), RoundedCornerShape(50)).padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("📌", fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
+        st.pins.forEach { k ->
+            val t = st.lenses[k]; val on = k == st.i
+            Column(Modifier.clip(RoundedCornerShape(50)).background(if (on) C.gold else Color.Transparent).clickable { st.i = k }.padding(horizontal = 10.dp, vertical = 3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(t.brand.flag + " " + t.tier(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (on) C.goldInk else C.ink, fontFamily = Plex, maxLines = 1)
+                Text("${t.pr}", fontSize = 10.sp, color = if (on) C.goldInk else C.gold, fontFamily = Plex)
+            }
+        }
+        Text("✕", fontSize = 14.sp, color = C.soft, modifier = Modifier.clip(CircleShape).clickable { st.pins.clear(); st.pinMode = false }.padding(horizontal = 8.dp, vertical = 4.dp))
     }
 }
 
@@ -727,6 +759,7 @@ fun FullSim(st: AppState) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         SimView(st, Modifier.fillMaxSize(), full = true)
         if (st.tint != "none") TintTag(st, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp))
+        ShortlistBar(st, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
         if (st.techOpen && st.techs().size > 1) TechChips(st, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 10.dp, bottom = 62.dp).clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).padding(5.dp))
         if (st.tintOpen) Box(Modifier.align(Alignment.BottomEnd).padding(start = 10.dp, end = 10.dp, bottom = 64.dp).widthIn(max = 380.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState())) { TintPanel(st) }
         // controls at the bottom, under the thumbs
@@ -744,12 +777,12 @@ fun FullSim(st: AppState) {
             if (st.techs().isNotEmpty()) { Spacer(Modifier.width(6.dp)); Chip("⚙️", st.demo != null || st.techOpen) { if (st.techs().size > 1) st.techOpen = !st.techOpen else st.demo = st.techs().first() } }
             Spacer(Modifier.weight(1f))
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBtn(if (Lang.en) "‹" else "›") { st.i = (st.i - 1 + st.lenses.size) % st.lenses.size }
+                IconBtn(if (Lang.en) "‹" else "›") { st.step(-1) }
                 Column(Modifier.padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(st.lens.name(), style = MaterialTheme.typography.titleSmall, color = C.ink)
                     Text("${st.lens.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
                 }
-                IconBtn(if (Lang.en) "›" else "‹") { st.i = (st.i + 1) % st.lenses.size }
+                IconBtn(if (Lang.en) "›" else "‹") { st.step(1) }
             }
             Spacer(Modifier.weight(1f))
             Chip(L("🔁 المشهد", "🔁 Scene"), false) { val k = SCENES.indexOfFirst { it.first == st.scene }; st.scene = SCENES[(k + 1) % SCENES.size].first }

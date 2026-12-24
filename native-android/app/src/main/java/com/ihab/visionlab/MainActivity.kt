@@ -123,10 +123,19 @@ class AppState(ctx: Context) {
     }
     val lenses get() = if (sv) LENS_SV else LENS_PAL
     val lens get() = lenses[i]
+    /* comparison shortlist: 2 or 3 lenses picked by the user; the arrows then go round these only */
+    val pins = androidx.compose.runtime.mutableStateListOf<Int>()
+    var pinMode by mutableStateOf(false)
+    val shortlist get() = pins.size >= 2
+    fun togglePin(k: Int) { if (k in pins) pins.remove(k) else if (pins.size < 3) { pins.add(k); pins.sortBy { lenses[it].pr } } }
+    fun step(d: Int) {
+        if (shortlist) { val ord = pins.toList(); val p = ord.indexOf(i); i = ord[if (p < 0) 0 else (p + d + ord.size) % ord.size] }
+        else i = (i + d + lenses.size) % lenses.size
+    }
     fun setLang(en: Boolean) { Lang.en = en; prefs.edit().putBoolean("en", en).apply() }
     fun setFrame(f: String? = null, s: String? = null) { f?.let { frame = it }; s?.let { fsize = it }; prefs.edit().putString("frame", frame).putString("fsize", fsize).apply() }
     fun open(sv: Boolean) {
-        this.sv = sv; i = if (sv) 4 else 7; cmp = -1; zones = 0; rec = null; home = false; dOv = -1
+        this.sv = sv; i = if (sv) 4 else 7; cmp = -1; pins.clear(); pinMode = false; zones = 0; rec = null; home = false; dOv = -1
         gx = 80f; gy = 45f; eyeOn = false; noLens = false
     }
     val basicIdx get() = lenses.indexOfFirst { it.b == 0 }

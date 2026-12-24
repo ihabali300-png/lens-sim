@@ -3,6 +3,8 @@ package com.ihab.visionlab
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.test.core.app.ApplicationProvider
@@ -38,6 +40,9 @@ class Shots {
     @Test fun demoThin() { val s = st(true); s.i = 3; s.demo = "thin"; s.demoM = 1f; shot("19-thin") { MainScreen(s) } }
     @Test fun demoEyes() { val s = st(true); s.i = 2; s.demo = "eyes"; s.demoM = 0f; shot("20-eyes") { MainScreen(s) } }
     @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun fullDemo() { val s = st(true); s.i = 3; s.demo = "straight"; s.demoM = 0f; s.dOv = 0; s.techOpen = true; shot("21-full-demo") { FullSim(s) } }
+    @Test fun pinPick() { val s = st(); s.pinMode = true; s.togglePin(1); s.togglePin(3); shot("22-pin-pick") { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.background(C.bg).padding(12.dp)) { LensPicker(s) } } }
+    @Test fun pinBar() { val s = st(); s.togglePin(1); s.togglePin(3); s.togglePin(7); s.i = 3; shot("23-pin-bar") { MainScreen(s) } }
+    @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun pinFull() { val s = st(); s.togglePin(1); s.togglePin(3); s.togglePin(7); s.i = 3; shot("24-pin-full") { FullSim(s) } }
     @Test fun lens3d() { val s = st(); shot("15-3d") { Lens3DScreen(s) } }
     @Test fun lossSv() { val s = st(true, true); shot("09-loss-sv-en") { LossScreen(s, 4, 3) } }
     @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun fullTint() { val s = st(); s.scene = "door"; s.gx = 110f; s.setTintType("photo"); s.dk = .4f; s.tintOpen = true; shot("16-full-tint") { FullSim(s) } }

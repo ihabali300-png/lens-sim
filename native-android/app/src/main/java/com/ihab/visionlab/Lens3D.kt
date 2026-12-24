@@ -123,14 +123,14 @@ fun Lens3DScreen(st: AppState) {
             RoundBtn("⟲") { v.reset = true }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            SqBtn(if (Lang.en) "◀" else "▶") { st.i = (st.i - 1 + st.lenses.size) % st.lenses.size }
+            SqBtn(if (Lang.en) "◀" else "▶") { st.step(-1) }
             Spacer(Modifier.width(6.dp)); Text(t.brand.flag, fontSize = 16.sp); Spacer(Modifier.width(6.dp))
             Column(Modifier.widthIn(min = 130.dp).clip(RoundedCornerShape(9.dp)).background(C.gold).padding(horizontal = 12.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(t.name(), color = C.goldInk, fontWeight = FontWeight.Bold, fontSize = 13.sp, fontFamily = Plex)
                 Text(tierStars(st, t), color = Color(0xFFFFD23F), fontSize = 9.5.sp, modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(C.goldInk).padding(horizontal = 6.dp))
             }
             Spacer(Modifier.width(6.dp))
-            SqBtn(if (Lang.en) "▶" else "◀") { st.i = (st.i + 1) % st.lenses.size }
+            SqBtn(if (Lang.en) "▶" else "◀") { st.step(1) }
         }
         val same = st.lenses.filter { it.b == t.b }; val k = same.indexOf(t)
         Box(Modifier.fillMaxWidth().height(22.dp), contentAlignment = Alignment.Center) {
