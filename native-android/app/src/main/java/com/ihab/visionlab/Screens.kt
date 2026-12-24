@@ -320,6 +320,8 @@ fun MainScreen(st: AppState) {
                 Text("IHAB Vision Lab", style = MaterialTheme.typography.titleMedium, color = C.ink)
                 Text(if (st.sv) L("👓 سنجل فيجن", "👓 Single Vision") else L("🔭 بروجرسيف", "🔭 Progressive"), style = MaterialTheme.typography.labelSmall, color = C.gold)
             }
+            // experimental live view: a separate screen, the app underneath is not touched
+            IconBtn("🧪") { LiveLabActivity.open(ctx, st) }; Spacer(Modifier.width(8.dp))
             ProBadge(); Spacer(Modifier.width(8.dp)); LangBtn(st)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState(), enabled = !st.pen).padding(horizontal = 14.dp)) {
