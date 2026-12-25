@@ -188,7 +188,7 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
         c.drawRoundRect(box, 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = th.panel })
         c.drawRoundRect(box, 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.4f; shader = foil(box.left, box.right); alpha = 130 })
         c.drawText(PROT_IC[k], box.centerX(), yy + 72, Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 50f; textAlign = Paint.Align.CENTER })
-        text(tr(n), yy + 96, 27f, th.ink, x0 = x + 10, w = tw - 20, center = true)
+        text(tr(protName(k, t)), yy + 96, 27f, th.ink, x0 = x + 10, w = tw - 20, center = true)
         star.shader = foil(x, x + tw)
         for (d in 0 until 5) {
             val i = if (rtl) 4 - d else d
@@ -301,7 +301,7 @@ fun cardText(st: AppState, t: Lens): String {
     sb.append(tr(t.tag)).append("\n\n")
     t.tech.forEach { (a, b) -> sb.append("✨ ").append(tr(a)).append(": ").append(tr(b)).append("\n") }
     sb.append("\n").append(L("🛡️ طبقات الحماية", "🛡️ Protective coatings")).append("\n")
-    PROT_L.forEachIndexed { k, n -> sb.append(PROT_IC[k]).append(" ").append(tr(n)).append(" ").append("★".repeat(t.p[k])).append("☆".repeat(5 - t.p[k])).append("\n") }
+    PROT_L.forEachIndexed { k, n -> sb.append(PROT_IC[k]).append(" ").append(tr(protName(k, t))).append(" ").append("★".repeat(t.p[k])).append("☆".repeat(5 - t.p[k])).append("\n") }
     if (!st.sv) sb.append("\n⏳ ").append(L("التعوّد تقريباً: ", "Adaptation (approx.): ")).append(adaptTxt(t))
     sb.append("\n🛡️ ").append(tr(t.w)).append("\n\n").append(L("محاكاة تقريبية وتوضيحية", "Approximate illustrative simulation"))
     return sb.toString()
@@ -380,7 +380,7 @@ fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
     // coatings: one row each, stars for both lenses
     val star = tp(30f, -1); val off = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 30f; color = 0x33FFFFFF; typeface = Res.bold }
     PROT_L.forEachIndexed { k, n ->
-        text(PROT_IC[k] + " " + tr(n), y, 26f, 0xFFB9AE95.toInt(), P, W - 2 * P)
+        text(PROT_IC[k] + " " + tr(protName(k, A, B)), y, 26f, 0xFFB9AE95.toInt(), P, W - 2 * P)
         cols.forEach { (L0, x) ->
             star.shader = foil(x, x + colW)
             val sx0 = x + colW / 2 - 2.5f * 32

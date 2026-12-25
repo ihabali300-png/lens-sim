@@ -600,7 +600,7 @@ fun LensDetails(st: AppState, t: Lens) {
                 Column(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(C.bg2).border(1.dp, C.gold.copy(alpha = .25f), RoundedCornerShape(16.dp)).padding(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text(PROT_IC[k], fontSize = 24.sp)
-                    Text(tr(n), style = MaterialTheme.typography.labelMedium, color = C.ink, maxLines = 2, textAlign = TextAlign.Center)
+                    Text(tr(protName(k, t)), style = MaterialTheme.typography.labelMedium, color = C.ink, maxLines = 2, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(4.dp)); Stars(t.p[k], 13)
                 }
             }

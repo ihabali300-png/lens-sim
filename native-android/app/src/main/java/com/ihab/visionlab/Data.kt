@@ -36,6 +36,9 @@ val DESIGNS = listOf(
 
 /* protection layers, same order as the p list */
 val PROT_L = listOf("مقاومة الخدوش", "مقاومة الضوء الأزرق", "حماية UV", "مقاومة الضباب", "مقاومة الغبار", "مقاومة البصمات")
+/* German lenses read "high resistance"; a shared row says it only when every lens in it is German */
+private val PROT_HI = listOf("مقاومة عالية للخدوش", "مقاومة عالية للضوء الأزرق", "حماية UV", "مقاومة عالية للضباب", "مقاومة عالية للغبار", "مقاومة عالية للبصمات")
+fun protName(k: Int, vararg t: Lens): String = if (t.all { it.b == 2 }) PROT_HI[k] else PROT_L[k]
 val PROT_IC = listOf("💎", "🔵", "☀️", "🌫️", "🌪️", "💧")
 val RATE_PAL = listOf("وضوح البعيد", "اتساع مجال الرؤية", "نعومة الانتقال بين المسافات", "راحة القراءة والشاشة", "سهولة التعوّد")
 val RATE_SV = listOf("حدة الوضوح", "اتساع مجال الرؤية", "وضوح الأطراف", "راحة الشاشة", "خفة ونحافة")
