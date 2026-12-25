@@ -254,7 +254,7 @@ fun LossScreen(st: AppState, hi: Int, lo: Int) {
                 }
                 LossRow("🔭 " + L("مجال الوضوح", "Clear field"), { Bar(H.field / 100f, C.goldGrad); Small("${H.field}%") }, { Bar(Lo.field / 100f, redGrad); Small("${Lo.field}%") })
                 if (Lo.d != H.d) LossRow("🎯 " + L("التصميم", "Design"), { DesIcon(H.d, 34.dp); Small(if (Lang.en) H.design.en else H.design.ar) }, { DesIcon(Lo.d, 34.dp); Small(if (Lang.en) Lo.design.en else Lo.design.ar) })
-                val layers = listOf(Triple("💎", "ضد الخدش", 0), Triple("🔵", "فلتر الضوء الأزرق", 1), Triple("☀️", "حماية UV", 2), Triple("✨", "مضاد الانعكاس", -1), Triple("🌫️", "ضد الضباب", 3), Triple("🌪️", "ضد التراب", 4), Triple("💧", "ضد البصمات", 5))
+                val layers = listOf(Triple("💎", "مقاومة الخدش", 0), Triple("🔵", "فلتر الضوء الأزرق", 1), Triple("☀️", "حماية UV", 2), Triple("✨", "مضاد الانعكاس", -1), Triple("🌫️", "مقاومة الضباب", 3), Triple("🌪️", "مقاومة التراب", 4), Triple("💧", "مقاومة البصمات", 5))
                 layers.forEach { (ic, n, k) ->
                     val a = if (k < 0) H.arLv else H.p[k]; val b = if (k < 0) Lo.arLv else Lo.p[k]
                     if (b < a) LossRow("$ic " + tr(n), { Dots(a) }, { Dots(b, a, true); if (b < 2) Small(L("مش موجودة", "Not included"), C.red) })
