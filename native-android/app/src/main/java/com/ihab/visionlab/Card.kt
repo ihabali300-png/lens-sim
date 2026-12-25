@@ -100,9 +100,9 @@ fun drawDesIcon(c: Canvas, ix: Float, iy: Float, iw: Float, d: Int, gold: Int) {
 }
 
 /* colour dots with their meaning, centred under the picture; returns the bottom */
-private fun drawLegend(c: Canvas, sv: Boolean, cx: Float, y: Float, sz: Float, ink: Int, rtl: Boolean): Float {
+private fun drawLegend(c: Canvas, it: List<Pair<Int, String>>, cx: Float, y: Float, sz: Float, ink: Int, rtl: Boolean): Float {
     val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Res.med; textSize = sz; color = ink }
-    val it = zoneLegend(sv); val dot = sz * .8f; val g1 = sz * .4f; val g2 = sz * 1.3f
+    val dot = sz * .8f; val g1 = sz * .4f; val g2 = sz * 1.3f
     val tot = it.sumOf { (dot + g1 + tp.measureText(it.second)).toDouble() }.toFloat() + g2 * (it.size - 1)
     var x = if (rtl) cx + tot / 2 else cx - tot / 2; val my = y + sz * .75f
     it.forEach { (col, s) ->
@@ -159,7 +159,7 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
     val r = RectF(P, y, W - P, y + 560)
     c.save(); c.clipPath(android.graphics.Path().apply { addRoundRect(r, 30f, 30f, android.graphics.Path.Direction.CW) }); c.drawBitmap(sim, null, r, Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
     c.drawRoundRect(r, 30f, 30f, goldStroke(3f)); val r2 = RectF(r.left - 10, r.top - 10, r.right + 10, r.bottom + 10); c.drawRoundRect(r2, 38f, 38f, goldStroke(1f))
-    y = drawLegend(c, st.sv, W / 2f, r2.bottom + 18, 26f, th.ink, rtl) + 20
+    y = r2.bottom + 30
     y = text(tr(t.tag), y, 32f, th.soft, false, center = true) + 26
     // design note: lens profile icon (front / back face lit in gold when computed) + name + what it gives
     run {
@@ -317,7 +317,7 @@ fun copyText(ctx: Context, s: String) {
 /* comparison picture: the two lenses side by side, each with its brand look, main feature, design and gold stars */
 fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
     val A = st.lenses[a]; val B = st.lenses[b]; val W = 1080; val P = 56f; val rtl = !Lang.en
-    val sim = renderSim(ctx, st.simP().copy(ta = A, tb = B, split = true, zones = ZFAR or ZMID or ZNEAR, zoneTags = false), W - (2 * P).toInt(), 600)
+    val sim = renderSim(ctx, st.simP().copy(ta = A, tb = B, split = true, zones = 0, halves = true), W - (2 * P).toInt(), 600)
     val H = 3000; val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
     val gold = intArrayOf(0xFFB8892F.toInt(), 0xFFF6E3A6.toInt(), 0xFFC9A24E.toInt(), 0xFFFBEFC4.toInt(), 0xFFA97A28.toInt())
     fun foil(x0: Float, x1: Float) = LinearGradient(x0, 0f, x1, 0f, gold, null, Shader.TileMode.MIRROR)
@@ -336,7 +336,9 @@ fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
     val r = RectF(P, y, W - P, y + 600)
     c.save(); c.clipPath(android.graphics.Path().apply { addRoundRect(r, 30f, 30f, android.graphics.Path.Direction.CW) }); c.drawBitmap(sim, null, r, Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
     c.drawRoundRect(r, 30f, 30f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; shader = foil(0f, W.toFloat()) })
-    y = drawLegend(c, st.sv, W / 2f, r.bottom + 22, 26f, 0xFFF7EFDC.toInt(), rtl) + 24
+    // colour key, in the same left / right order as the picture
+    val key = listOf(HALF_A to A, HALF_B to B).map { (col, t) -> col to L("منطقة وضوح ", "Clear zone: ") + t.tier() }
+    y = drawLegend(c, if (rtl) key.reversed() else key, W / 2f, r.bottom + 22, 26f, 0xFFF7EFDC.toInt(), rtl) + 24
     // two columns; the simulator shows A on the left half, so A's column is on the left too
     val gap = 24f; val colW = (W - 2 * P - gap) / 2
     val cols = listOf(A to P, B to P + colW + gap)
@@ -372,6 +374,7 @@ fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
         bottom = maxOf(bottom, yy)
     }
     // the two column panels behind (drawn after measuring, under a translucent layer so text stays on top)
+    cols.forEachIndexed { k, (_, x) -> c.drawRoundRect(RectF(x + colW / 2 - 60, top - 5, x + colW / 2 + 60, top + 5), 5f, 5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (if (k == 0) HALF_A else HALF_B) or (0xFF shl 24) }) }
     cols.forEach { (_, x) -> c.drawRoundRect(RectF(x, top, x + colW, bottom), 26f, 26f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f; shader = foil(x, x + colW); alpha = 150 }) }
     y = bottom + 30
     // coatings: one row each, stars for both lenses
