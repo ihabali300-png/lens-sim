@@ -594,14 +594,18 @@ fun LensDetails(st: AppState, t: Lens) {
         Spacer(Modifier.height(14.dp))
         Text(L("🛡️ طبقات الحماية", "🛡️ Protective coatings"), style = MaterialTheme.typography.titleSmall, color = C.ink)
         Spacer(Modifier.height(8.dp))
-        FlowRow(maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PROT_L.forEachIndexed { k, n ->
-                // square tile: icon, name, stars, centred
-                Column(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(C.bg2).border(1.dp, C.gold.copy(alpha = .25f), RoundedCornerShape(16.dp)).padding(6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(PROT_IC[k], fontSize = 24.sp)
-                    Text(tr(protName(k, t)), style = MaterialTheme.typography.labelMedium, color = C.ink, maxLines = 2, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(4.dp)); Stars(t.p[k], 13)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PROT_L.indices.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { k ->
+                        // tile: icon, name, stars, centred; the row takes the tallest one
+                        Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 108.dp).clip(RoundedCornerShape(16.dp)).background(C.bg2).border(1.dp, C.gold.copy(alpha = .25f), RoundedCornerShape(16.dp)).padding(horizontal = 6.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Text(PROT_IC[k], fontSize = 24.sp)
+                            Text(tr(protName(k, t)), style = MaterialTheme.typography.labelMedium, color = C.ink, textAlign = TextAlign.Center)
+                            Spacer(Modifier.height(4.dp)); Stars(t.p[k], 13)
+                        }
+                    }
                 }
             }
         }
