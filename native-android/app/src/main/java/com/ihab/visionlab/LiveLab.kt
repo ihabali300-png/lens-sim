@@ -51,6 +51,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -75,6 +78,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.exp
 import kotlin.math.max
@@ -89,8 +93,11 @@ val LAB_V = floatArrayOf(0f, 1 / .7f, 2.5f)
 /* which distance the phone's tilt means; the gap between the two angles stops it flickering */
 fun tiltTarget(elev: Float, cur: Int): Int = if (elev < -38f) 2 else if (elev > -22f) 0 else if (cur == 1) 0 else cur
 
-class LabState(val opts: List<Int>, add0: Float) {
-    var sel by mutableIntStateOf(0)            // 0 = single vision, then the progressive lenses in opts
+class LabState(val opts: List<Int>, add0: Float, val sv: Boolean = false, val sph: Float = 0f, val cyl: Float = 0f, sel0: Int = 0) {
+    // progressive: 0 = plain single vision, then the lenses in opts. single vision: index into opts
+    var sel by mutableIntStateOf(sel0)
+    var other by mutableIntStateOf(if (sv && opts.size > 1) (sel0 + opts.size - 1) % opts.size else 0)   // lens on the right half
+    var split by mutableStateOf(false)
     var dist by mutableIntStateOf(0)           // 0 far, 1 screen, 2 reading
     var auto by mutableStateOf(true)
     var add by mutableFloatStateOf(add0)
@@ -100,13 +107,23 @@ class LabState(val opts: List<Int>, add0: Float) {
     var heat by mutableIntStateOf(0)
     var error by mutableStateOf<String?>(null)
     var hint by mutableStateOf(true)
-    fun lens(k: Int = sel) = if (k == 0) null else LENS_PAL[opts[k - 1]]
+    fun lens(k: Int = sel) = if (sv) LENS_SV[opts[k]] else if (k == 0) null else LENS_PAL[opts[k - 1]]
 }
 
 /* the numbers the GPU needs, read by the drawing thread */
-class LabU(val sv: Boolean, val fac: FloatArray, val tier: FloatArray, val add: Float, val v: Float, val on: Boolean, val dx: Float, val dy: Float)
+class LabU(val sv: Boolean, val fac: FloatArray, val tier: FloatArray, val add: Float, val v: Float, val on: Boolean, val dx: Float, val dy: Float,
+    val rc: FloatArray = floatArrayOf(30f, 30f), val gk: FloatArray = floatArrayOf(0f, 0f), val bend: FloatArray = floatArrayOf(0f, 0f),
+    val split: Boolean = false, val str: Float = 0f, val warp: Float = 0f)
 private val BEND = floatArrayOf(1.3f, 1f, .77f, .6f)
 fun labU(s: LabState): LabU {
+    if (s.sv) {
+        val a = s.lens()!!; val b = if (s.split) s.lens(s.other)!! else a
+        // a stronger prescription shows more side aberration and more bending
+        val m = abs(s.sph) + abs(s.cyl) / 2
+        return LabU(true, floatArrayOf(1f, 1f, 1f), floatArrayOf(0f, 1f), 0f, 0f, !s.bare, s.dx, s.dy,
+            floatArrayOf(a.rc, b.rc), floatArrayOf(a.gk, b.gk), floatArrayOf(BEND[a.d], BEND[b.d]), s.split,
+            (.6f + .2f * m).coerceIn(.6f, 1.6f), (if (s.sph > 0) -1f else 1f) * abs(s.sph).coerceIn(1f, 6f))
+    }
     val t = s.lens()
     return LabU(t == null, floatArrayOf(t?.cf ?: 1f, t?.nf ?: 1f, t?.df ?: 1f), floatArrayOf(t?.gk ?: 0f, BEND[t?.d ?: 0]), s.add, LAB_V[s.dist], !s.bare, s.dx, s.dy)
 }
@@ -126,7 +143,12 @@ class LiveLabActivity : ComponentActivity(), SensorEventListener {
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsetsCompat.Type.systemBars())
         }
-        st = LabState((intent.getIntArrayExtra("opts") ?: intArrayOf(0, 8)).filter { it in LENS_PAL.indices }, intent.getFloatExtra("add", 2f).coerceIn(0f, 3f))
+        val sv = intent.getBooleanExtra("sv", false)
+        val range = if (sv) LENS_SV.indices else LENS_PAL.indices
+        val opts = (intent.getIntArrayExtra("opts") ?: intArrayOf(0)).filter { it in range }.ifEmpty { listOf(0) }
+        st = LabState(opts, if (sv) 0f else intent.getFloatExtra("add", 2f).coerceIn(0f, 3f), sv, intent.getFloatExtra("sph", 0f), intent.getFloatExtra("cyl", 0f),
+            intent.getIntExtra("sel", 0).coerceIn(0, if (sv) opts.size - 1 else opts.size))
+        if (sv) st.auto = false
         allowed = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         if (!allowed) ask.launch(Manifest.permission.CAMERA)
         setContent {
@@ -168,10 +190,16 @@ class LiveLabActivity : ComponentActivity(), SensorEventListener {
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
 
     companion object {
-        /* two lenses far enough apart to feel the difference, or the ones the user pinned */
+        /* opens on the lens shown in the app; the pinned ones are what the arrows and chips go through */
         fun open(ctx: Context, st: AppState) {
-            val opts = if (!st.sv && st.shortlist) st.pins.toList().take(3) else listOf(0, 8)
-            try { ctx.startActivity(Intent(ctx, LiveLabActivity::class.java).putExtra("opts", opts.toIntArray()).putExtra("add", st.rx.add)) } catch (_: Exception) {}
+            val pinned = if (st.shortlist) st.pins.toList() else emptyList()
+            val opts: List<Int>; val sel: Int
+            if (st.sv) { opts = pinned.ifEmpty { LENS_SV.indices.toList() }.sorted(); sel = opts.indexOf(st.i).coerceAtLeast(0) }
+            else { opts = if (pinned.isNotEmpty()) pinned.take(3) else listOf(0, st.i, 8).distinct().sorted(); sel = opts.indexOf(st.i) + 1 }
+            try {
+                ctx.startActivity(Intent(ctx, LiveLabActivity::class.java).putExtra("opts", opts.toIntArray()).putExtra("sel", sel).putExtra("sv", st.sv)
+                    .putExtra("add", st.rx.add).putExtra("sph", st.rx.sph).putExtra("cyl", st.rx.cyl))
+            } catch (_: Exception) {}
         }
     }
 }
@@ -185,7 +213,7 @@ class LabView(ctx: Context, private val act: ComponentActivity, private val st: 
 
     init { setEGLContextClientVersion(3); preserveEGLContextOnPause = true; setRenderer(r); renderMode = RENDERMODE_WHEN_DIRTY }
 
-    fun fail(e: Throwable) { post { st.error = L("اللايف التجريبي ما اشتغلش على الموبايل ده", "The experimental live view didn't start on this phone") + " (${e.message?.take(80)})" } }
+    fun fail(e: Throwable) { post { st.error = L("اللايف ما اشتغلش على الموبايل ده", "The live view didn't start on this phone") + " (${e.message?.take(80)})" } }
 
     /* called when the GPU side is ready (again after the GPU context was lost) */
     private fun startCamera() {
@@ -325,6 +353,8 @@ class LabRenderer(private val view: LabView, private val onReady: () -> Unit) : 
         GLES30.glUniform1f(l(pLens, "uOn"), if (q.on) 1f else 0f); GLES30.glUniform1f(l(pLens, "uSv"), if (q.sv) 1f else 0f)
         GLES30.glUniform3f(l(pLens, "uFac"), q.fac[0], q.fac[1], q.fac[2]); GLES30.glUniform2f(l(pLens, "uTier"), q.tier[0], q.tier[1])
         GLES30.glUniform3f(l(pLens, "uFrame"), 26f, 18f, 3.2f)
+        GLES30.glUniform2f(l(pLens, "uRc"), q.rc[0], q.rc[1]); GLES30.glUniform2f(l(pLens, "uGk"), q.gk[0], q.gk[1]); GLES30.glUniform2f(l(pLens, "uBend"), q.bend[0], q.bend[1])
+        GLES30.glUniform1f(l(pLens, "uSplit"), if (q.split) 1f else 0f); GLES30.glUniform1f(l(pLens, "uStr"), q.str); GLES30.glUniform1f(l(pLens, "uWarp"), q.warp)
         pass(0, sw, sh)
     }
     private var fPx = 1400f
@@ -347,10 +377,10 @@ fun LabUi(st: LabState, onClose: () -> Unit) {
         // corners: close, and what this is
         Row(Modifier.align(Alignment.TopStart).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("✕", onClick = onClose); Spacer(Modifier.width(8.dp))
-            Column { LabTag(L("🧪 لايف تجريبي", "🧪 Experimental live"), C.gold); LabTag(L("محاكاة تقريبية وتوضيحية", "Approximate, for illustration"), C.soft) }
+            Column { LabTag(L("🔴 لايف", "🔴 Live"), C.gold); LabTag(L("محاكاة تقريبية وتوضيحية", "Approximate, for illustration"), C.soft) }
         }
         Column(Modifier.align(Alignment.TopEnd).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!st.sv) Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn("+") { st.add = (if (st.add < .75f) .75f else st.add + .25f).coerceAtMost(3f) }
                 Text(if (st.add == 0f) L("بدون ADD", "No ADD") else "ADD +" + String.format(java.util.Locale.US, "%.2f", st.add), style = MaterialTheme.typography.labelMedium, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.width(84.dp))
                 IconBtn("−") { st.add = if (st.add <= .75f) 0f else st.add - .25f }
@@ -360,11 +390,21 @@ fun LabUi(st: LabState, onClose: () -> Unit) {
         val msg = st.error
         if (msg != null) Text(msg, style = MaterialTheme.typography.titleSmall, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).widthIn(max = 420.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xE60B1128)).padding(18.dp))
         AnimatedVisibility(st.hint && msg == null, Modifier.align(Alignment.Center), enter = fadeIn(), exit = fadeOut()) {
-            Text(L("وجّهه على الرف البعيد، وبعدين نزّله على كلام قريب\nاضغط مطولاً لتشوف من غير عدسة", "Point at the far shelf, then lower it to nearby text\nHold to see without the lens"), style = MaterialTheme.typography.labelLarge, color = C.ink, textAlign = TextAlign.Center,
+            Text(if (st.sv) L("وجّهه على رف أو إطار باب وحرّك الموبايل ببطء\nالدايرة = منطقة الوضوح · اضغط مطولاً بدون عدسة", "Point at shelves or a door frame and move slowly\nRing = clear area · hold to see without the lens") else L("وجّهه على الرف البعيد، وبعدين نزّله على كلام قريب\nاضغط مطولاً لتشوف من غير عدسة", "Point at the far shelf, then lower it to nearby text\nHold to see without the lens"), style = MaterialTheme.typography.labelLarge, color = C.ink, textAlign = TextAlign.Center,
                 modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xCC0B1128)).padding(horizontal = 16.dp, vertical = 10.dp))
         }
-        // bottom: distance on one side, lens on the other
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        // bottom. single vision: arrows through the lenses, one per half when split (screen sides, not reading direction)
+        if (st.sv) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            val n = st.opts.size
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = if (st.split) Arrangement.SpaceBetween else Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                LensPick(st.lens()!!, Color(0xFF000000 or HALF_A.toLong())) { d -> st.sel = (st.sel + d + n) % n }
+                if (n > 1) Chip(L("نصين", "Halves"), st.split) { st.split = !st.split; if (st.split && st.other == st.sel) st.other = (st.sel + 1) % n }
+                if (st.split) LensPick(st.lens(st.other)!!, Color(0xFF000000 or HALF_B.toLong())) { d -> st.other = (st.other + d + n) % n }
+            }
+        }
+        // progressive: distance on one side, lens on the other
+        else Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip(L("🔄 تلقائي", "🔄 Auto"), st.auto, accent = C.blue) { st.auto = !st.auto }
                 listOf(L("🏬 بعيد", "🏬 Far"), L("💻 شاشة", "💻 Screen"), L("📖 قراءة", "📖 Reading")).forEachIndexed { k, s -> Chip(s, st.dist == k) { st.auto = false; st.dist = k } }
@@ -374,6 +414,19 @@ fun LabUi(st: LabState, onClose: () -> Unit) {
                 st.opts.forEachIndexed { k, i -> val t = LENS_PAL[i]; Chip(t.brand.flag + " " + t.tier(), st.sel == k + 1) { st.sel = k + 1 } }
             }
         }
+    }
+}
+
+
+@Composable
+private fun LensPick(t: Lens, c: Color, step: (Int) -> Unit) {
+    Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(2.dp, c, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBtn("‹") { step(-1) }
+        Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(t.brand.flag + " " + t.tier(), style = MaterialTheme.typography.titleSmall, color = C.ink, maxLines = 1)
+            Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = c)
+        }
+        IconBtn("›") { step(1) }
     }
 }
 

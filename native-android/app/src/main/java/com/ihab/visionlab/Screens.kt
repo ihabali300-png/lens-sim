@@ -305,7 +305,6 @@ val TECH_IC = mapOf("fieldmax" to "↔️", "pathvision" to "〰️", "neoadapt"
 @Composable
 fun MainScreen(st: AppState) {
     val ctx = LocalContext.current
-    val camAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) st.scene = "live" }
     val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { u ->
         if (u != null) try {
             val b = ctx.contentResolver.openInputStream(u).use { android.graphics.BitmapFactory.decodeStream(it) }
@@ -320,8 +319,6 @@ fun MainScreen(st: AppState) {
                 Text("IHAB Vision Lab", style = MaterialTheme.typography.titleMedium, color = C.ink)
                 Text(if (st.sv) L("👓 سنجل فيجن", "👓 Single Vision") else L("🔭 بروجرسيف", "🔭 Progressive"), style = MaterialTheme.typography.labelSmall, color = C.gold)
             }
-            // experimental live view: a separate screen, the app underneath is not touched
-            IconBtn("🧪") { LiveLabActivity.open(ctx, st) }; Spacer(Modifier.width(8.dp))
             ProBadge(); Spacer(Modifier.width(8.dp)); LangBtn(st)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState(), enabled = !st.pen).padding(horizontal = 14.dp)) {
@@ -342,7 +339,7 @@ fun MainScreen(st: AppState) {
             if (st.tintOpen) { Spacer(Modifier.height(10.dp)); TintPanel(st) }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(L("📷 لايف", "📷 Live"), st.scene == "live", accent = C.red) { if (hasCam(ctx)) st.scene = "live" else camAsk.launch(android.Manifest.permission.CAMERA) }
+                Chip(L("📷 لايف", "📷 Live"), false, accent = C.red) { LiveLabActivity.open(ctx, st) }
                 Chip(L("🖼️ صورة", "🖼️ Photo"), st.scene == "photo") { pickPhoto.launch("image/*") }
                 SCENES.forEach { (k, n) -> Chip(L(n.first, n.second), st.scene == k) { st.scene = k } }
             }
@@ -862,7 +859,7 @@ fun FullSim(st: AppState) {
             Chip("📌", st.shortlist) { if (st.pinMode) st.endPins() else st.startPins() }
             Spacer(Modifier.width(6.dp))
             Chip(L("🔁 المشهد", "🔁 Scene"), false) { val k = SCENES.indexOfFirst { it.first == st.scene }; st.scene = SCENES[(k + 1) % SCENES.size].first }
-            if (st.scene == "live") { Spacer(Modifier.width(6.dp)); Chip(L("🔴 لايف", "🔴 Live"), true, accent = C.red) {} }
+            Spacer(Modifier.width(6.dp)); val fctx = LocalContext.current; Chip("📷", false, accent = C.red) { LiveLabActivity.open(fctx, st) }
         }
     }
 }

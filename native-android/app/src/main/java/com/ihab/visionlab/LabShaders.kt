@@ -48,6 +48,10 @@ uniform float uSv;      // 1 = single vision
 uniform vec3 uFac;      // corridor, near, far width of this lens
 uniform vec2 uTier;     // side blur growth, bend
 uniform vec3 uFrame;    // half width, half height (mm), corner power
+uniform vec2 uRc,uGk,uBend; // single vision: clear radius (mm), side blur growth, bend of lens A and lens B
+uniform float uSplit;   // 1 = lens A on the left half, lens B on the right
+uniform float uStr;     // side aberration for this prescription, D
+uniform float uWarp;    // signed power that bends straight lines (+ for minus lenses)
 in vec2 v; out vec4 o;
 const float L = 14.;
 const float M = 2.2;
@@ -103,9 +107,19 @@ void main(){
     vec2 g = vec2(x*P, -iP - .5*x*x*dP*uTier.y);
     src = px-27.*.001*g*uK;
   }
+  float side = (uSplit>.5 && mm.x>0.) ? 1. : 0.;
+  float rc = side<.5 ? uRc.x : uRc.y, gain = 1.;
+  if(in_ && uSv>.5){
+    // clear inside the radius of this design, then side blur and line bending grow towards the edge
+    float gk = side<.5 ? uGk.x : uGk.y;
+    float r = length(mm); float o_ = max(0.,r-rc); float mx = uStr*(.5+4.*gk);
+    ast = mx*(1.-exp(-o_*o_/(o_+2.)*.16*(gk/.17)/mx));
+    src = uC+(px-uC)*(1.+uWarp*(side<.5 ? uBend.x : uBend.y)*.012*r*r/676.);
+    gain = 3.;                                          // the screen shows the world about 3x smaller than the eye sees it
+  }
   float E = uV-P;
   float dS = E>0. ? max(0.,E-acc) : -E;
-  float B = sqrt(dS*dS+.25*ast*ast);                    // total blur, dioptres
+  float B = gain*sqrt(dS*dS+.25*ast*ast);                    // total blur, dioptres
   float R = .5*PUPIL*B*uF;                              // blur circle radius, px
   vec3 c = blurAt(src/uRes, R*.5);
   if(uOn>.5){
@@ -114,6 +128,11 @@ void main(){
     float rim = smoothstep(-w,w,d)*(1.-smoothstep(1.7-w,1.7+w,d));
     float hi = smoothstep(.25,.6,d)*(1.-smoothstep(.6,1.05,d));
     c = mix(c,vec3(.006,.007,.012)+hi*.05,rim);
+    if(uSv>.5 && d<0.){
+      vec3 ring = side<.5 ? vec3(.014,.638,.254) : vec3(1.,.323,.027);   // green = A, orange = B
+      c = mix(c,ring,.85*(1.-smoothstep(.22-w*.5,.22+w*.5,abs(length(mm)-rc))));
+      if(uSplit>.5) c = mix(c,vec3(.8),1.-smoothstep(.12,.12+w,abs(mm.x)));
+    }
   }
   c = clamp(c,0.,1.);
   o = vec4(mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),1.);

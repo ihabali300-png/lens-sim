@@ -46,6 +46,8 @@ class Shots {
     @Test fun pinDialog() { val s = st(); s.i = 1; s.pins.add(1); s.togglePin(3); s.togglePin(7); shot("27-pin-dialog") { Box(Modifier.background(C.bg).padding(16.dp)) { ComparePickerBody(s) {} } } }
     @Test fun pinSplit() { val s = st(); s.togglePin(1); s.togglePin(3); s.i = 1; s.cmp = 3; s.step(1); assert(s.i == 3 && s.cmp == 1) }
     @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun labUi() { val s = LabState(listOf(1, 3, 8), 2f); s.sel = 3; s.dist = 2; s.fps = 30; shot("28-lab") { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.DarkGray)) { LabUi(s) {} } } }
+    @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun labSv() { val s = LabState(listOf(0, 3, 5), 0f, sv = true, sph = -2f, sel0 = 2); s.split = true; s.fps = 30; shot("32-lab-sv") { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.DarkGray)) { LabUi(s) {} } } }
+    @Test fun labSvUniforms() { val s = LabState(listOf(0, 5), 0f, sv = true, sph = 3f); s.split = true; val u = labU(s); assert(u.sv && u.split && u.rc[0] == 12f && u.rc[1] == 23f && u.warp < 0f && u.add == 0f) }
     @Test fun labHeader() { shot("29-lab-header") { MainScreen(st()) } }
     @Test fun labTilt() {
         var d = 0; val seen = listOf(0f, -30f, -45f, -30f, -25f, -10f).map { d = tiltTarget(it, d); d }
