@@ -48,6 +48,20 @@ class Shots {
     @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun labUi() { val s = LabState(listOf(1, 3, 8), 2f); s.sel = 3; s.dist = 2; s.fps = 30; shot("28-lab") { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.DarkGray)) { LabUi(s) {} } } }
     @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun labSv() { val s = LabState(listOf(0, 3, 5), 0f, sv = true, sph = -2f, sel0 = 2); s.split = true; s.fps = 30; shot("32-lab-sv") { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.DarkGray)) { LabUi(s) {} } } }
     @Test fun labSvUniforms() { val s = LabState(listOf(0, 5), 0f, sv = true, sph = 3f); s.split = true; val u = labU(s); assert(u.sv && u.split && u.rc[0] == 12f && u.rc[1] == 23f && u.warp < 0f && u.add == 0f) }
+    private fun with(k: String, f: () -> Unit) { AddOn.cur = k; try { f() } finally { AddOn.cur = "none" } }
+    @Test fun addOnMath() {
+        val want = mapOf("none" to listOf(0, 0, 0), "gen8" to listOf(null, 500, 600), "photo" to listOf(199, 199, 300), "tint" to listOf(99, 99, 99))
+        want.forEach { (k, w) -> with(k) { (LENS_SV + LENS_PAL).forEach { t -> assert(t.total() == w[t.b]?.let { t.pr + it }) { "$k ${t.en} ${t.total()}" } } } }
+        with("gen8") { assert(LENS_SV.last().total() == 2200) { "${LENS_SV.last().total()}" } }
+    }
+    @Test fun addOnMain() = with("gen8") { val s = st(true); s.i = 5; shot("40-add-pick") { androidx.compose.foundation.layout.Column(Modifier.padding(14.dp)) { LensPicker(s); LensDetails(s, s.lens) } } }
+    @Test fun addOnOc() = with("gen8") { val s = st(true); s.i = 0; shot("41-add-oc") { androidx.compose.foundation.layout.Column(Modifier.padding(14.dp)) { LensPicker(s); LensDetails(s, s.lens) } } }
+    @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun addOnFull() = with("photo") { val s = st(); s.i = 7; shot("42-add-full") { FullSim(s) } }
+    @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun addOnFullTint() = with("photo") { val s = st(); s.i = 7; s.setTintType("gen8"); s.tintOpen = false; shot("46-add-full-tint") { FullSim(s) } }
+    @Test fun addOnEn() = with("photo") { val s = st(true, true); s.i = 5; shot("47-add-en") { androidx.compose.foundation.layout.Column(Modifier.padding(14.dp)) { LensPicker(s); LensDetails(s, s.lens) } } }
+    @Test fun addOnCard() = with("gen8") { val s = st(true); s.i = 5; shot("43-add-card") { CardScreen(s) } }
+    @Test fun addOnCmp() = with("gen8") { val s = st(true); s.i = 5; s.cmp = 0; shot("44-add-cmp") { CompareCard(s) } }
+    @Test fun addOnLoss() = with("photo") { val s = st(); shot("45-add-loss") { LossScreen(s, 7, 4) } }
     @Test fun labHeader() { shot("29-lab-header") { MainScreen(st()) } }
     @Test fun labTilt() {
         var d = 0; val seen = listOf(0f, -30f, -45f, -30f, -25f, -10f).map { d = tiltTarget(it, d); d }

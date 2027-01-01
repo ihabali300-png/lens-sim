@@ -151,10 +151,11 @@ private fun FinderResult(st: AppState, pk: Pick, restart: () -> Unit) {
             Text(L("المرشّحة ليك", "Recommended for you"), style = MaterialTheme.typography.labelMedium, color = C.gold)
             Text(t.name(), style = MaterialTheme.typography.displaySmall, color = C.ink)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.titleLarge, color = C.gold)
+                Text(t.price(), style = MaterialTheme.typography.titleLarge, color = C.gold)
                 Spacer(Modifier.width(10.dp)); DesIcon(t.d, 32.dp)
                 Text(if (Lang.en) t.design.en else t.design.ar, style = MaterialTheme.typography.labelMedium, color = C.soft)
             }
+            AddOnRow(Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(14.dp))
             Text(L("ليه دي؟", "Why this one?"), style = MaterialTheme.typography.titleSmall, color = C.ink)
             pk.why.forEach { Text(tr(it), style = MaterialTheme.typography.bodyMedium, color = C.ink, modifier = Modifier.padding(top = 6.dp)) }
@@ -229,7 +230,9 @@ fun LossScreen(st: AppState, hi: Int, lo: Int) {
     val ctx = LocalContext.current
     val H = st.lenses[hi]; val Lo = st.lenses[lo]
     val pic = remember(hi, lo, st.sv, Lang.en) { lossPicture(ctx, st, hi, lo).asImageBitmap() }
-    val df = H.pr - Lo.pr; val pd = df / (H.years * 365f)
+    // totals when both lenses have the add-on, otherwise there is no fair difference to show
+    val both = H.total() != null && Lo.total() != null
+    val df = (H.total() ?: H.pr) - (Lo.total() ?: Lo.pr); val pd = df / (H.years * 365f)
     Column(Modifier.fillMaxSize().background(C.bgGrad).topSafe().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("⚖️ هتخسر إيه لو نزلت فئة", "⚖️ What you lose going a tier down"), style = MaterialTheme.typography.labelLarge, color = C.gold, modifier = Modifier.weight(1f))
@@ -240,8 +243,8 @@ fun LossScreen(st: AppState, hi: Int, lo: Int) {
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.Black)) {
             Image(pic, null, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
-            NameTag(H.name(), "${H.pr} " + L("ريال", "SAR"), C.gold, C.goldInk, Modifier.align(Alignment.BottomEnd))
-            NameTag(Lo.name(), "${Lo.pr} " + L("ريال", "SAR"), C.red, Color(0xFF1B0500), Modifier.align(Alignment.BottomStart))
+            NameTag(H.name(), H.priceFull(), C.gold, C.goldInk, Modifier.align(Alignment.BottomEnd))
+            NameTag(Lo.name(), Lo.priceFull(), C.red, Color(0xFF1B0500), Modifier.align(Alignment.BottomStart))
         }
         Text(L("نفس المنظر بالعدستين: الشمال هي الأوفر، والتراب والبصمات والشبورة واللمعة اللي عليها من الطبقات اللي ناقصة", "Same view through both lenses: the left one is cheaper, and the dust, smudges, fog and glare on it come from the missing coatings"),
             style = MaterialTheme.typography.bodySmall, color = C.soft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
@@ -267,7 +270,7 @@ fun LossScreen(st: AppState, hi: Int, lo: Int) {
         }
         Spacer(Modifier.height(12.dp))
         val pdT = if (pd < 1) L("أقل من ريال", "less than 1 SAR") else L("حوالي ", "about ") + "%.1f".format(pd).removeSuffix(".0") + L(" ريال", " SAR")
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF10301F)).border(1.dp, C.green, RoundedCornerShape(16.dp)).padding(12.dp)) {
+        if (both) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF10301F)).border(1.dp, C.green, RoundedCornerShape(16.dp)).padding(12.dp)) {
             Text("💡 " + L("الفرق $df ريال، يعني $pdT في اليوم على مدة الضمان", "The difference is $df SAR, that's $pdT a day over the warranty period"),
                 style = MaterialTheme.typography.bodyMedium, color = Color(0xFFBFF5D4), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }

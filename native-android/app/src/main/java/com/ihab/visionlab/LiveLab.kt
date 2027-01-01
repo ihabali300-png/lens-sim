@@ -424,7 +424,7 @@ private fun LensPick(t: Lens, c: Color, step: (Int) -> Unit) {
         IconBtn("‹") { step(-1) }
         Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(t.brand.flag + " " + t.tier(), style = MaterialTheme.typography.titleSmall, color = C.ink, maxLines = 1)
-            Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = c)
+            Text(t.priceFull(), style = MaterialTheme.typography.labelSmall, color = c)
         }
         IconBtn("›") { step(1) }
     }

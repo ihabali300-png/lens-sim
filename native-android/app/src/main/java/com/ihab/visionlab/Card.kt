@@ -147,7 +147,7 @@ fun drawCard(ctx: Context, st: AppState): Bitmap {
     // tier stars, like the 3D view: the brand's first lens 3 stars, then 4, then 5
     val tier = 3 + st.lenses.filter { it.b == t.b }.indexOf(t).coerceAtLeast(0)
     y = text("★".repeat(tier), y, 40f, th.ink, center = true, gold = true) + 6
-    y = text("${t.brand.flag}  ${tr("صناعة " + t.brand.from)}  ·  ${if (en) t.design.en else t.design.ar}  ·  ${t.pr} ${L("ريال", "SAR")}", y, 30f, th.soft, false, center = true) + 22
+    y = text("${t.brand.flag}  ${tr("صناعة " + t.brand.from)}  ·  ${if (en) t.design.en else t.design.ar}  ·  ${t.priceFull()}", y, 30f, th.soft, false, center = true) + 22
     // ribbon: the lens's main feature
     val (ha, hb) = heroTech(t, st.sv)
     val hs = (HERO_IC[ha] ?: "✦") + "  " + tr(ha) + "  \u200F·  \u200F" + tr(hb)
@@ -265,7 +265,7 @@ fun shareCard(ctx: Context, b: Bitmap) {
 @Composable
 fun CardScreen(st: AppState) {
     val ctx = LocalContext.current
-    val bmp = remember(st.i, st.sv, Lang.en, st.scene, st.frame, st.fsize, st.rx) { drawCard(ctx, st) }
+    val bmp = remember(st.i, st.sv, Lang.en, st.scene, st.frame, st.fsize, st.rx, AddOn.cur) { drawCard(ctx, st) }
     Column(Modifier.fillMaxSize().background(Color(0xF2080D20)).topSafe().navigationBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("🪪 كارت عدستك", "🪪 Your lens card"), style = MaterialTheme.typography.titleMedium, color = C.gold, modifier = Modifier.weight(1f))
@@ -274,6 +274,7 @@ fun CardScreen(st: AppState) {
         Spacer(Modifier.height(10.dp))
         var pick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         LensButton(st.lens, pick, Modifier.fillMaxWidth()) { pick = !pick }
+        AddOnRow(Modifier.padding(top = 8.dp))
         if (pick) { Spacer(Modifier.height(8.dp)); LensChoices(st, L("اختار العدسة", "Pick a lens"), st.i, -1) { i -> st.i = i; pick = false } }
         Spacer(Modifier.height(10.dp))
         Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -297,7 +298,7 @@ fun cardText(st: AppState, t: Lens): String {
     val sb = StringBuilder()
     sb.append("👓 *IHAB Vision Lab*\n").append(L("🪪 كارت عدستك", "🪪 Your lens card")).append("\n\n")
     sb.append("*").append(t.name()).append("*  ").append(t.brand.flag).append("\n")
-    sb.append("💰 ").append(t.pr).append(" ").append(L("ريال", "SAR")).append("  ·  🎯 ").append(if (Lang.en) t.design.en else t.design.ar).append("\n")
+    sb.append("💰 ").append(t.priceFull()).append("  ·  🎯 ").append(if (Lang.en) t.design.en else t.design.ar).append("\n")
     sb.append(tr(t.tag)).append("\n\n")
     t.tech.forEach { (a, b) -> sb.append("✨ ").append(tr(a)).append(": ").append(tr(b)).append("\n") }
     sb.append("\n").append(L("🛡️ طبقات الحماية", "🛡️ Protective coatings")).append("\n")
@@ -358,7 +359,9 @@ fun drawCompare(ctx: Context, st: AppState, a: Int, b: Int): Bitmap {
         yy = text(L0.name(), yy, 40f, 0xFFF7EFDC.toInt(), x + 10, colW - 20, goldTxt = th.luxe) + 2
         val tier = 3 + st.lenses.filter { it.b == L0.b }.indexOf(L0).coerceAtLeast(0)
         yy = text("★".repeat(tier), yy, 30f, -1, x, colW, goldTxt = true) + 2
-        yy = text("${L0.pr} " + L("ريال", "SAR"), yy, 38f, -1, x, colW, goldTxt = true) + 10
+        yy = text(if (L0.total() == null) L0.priceFull() else L0.price(), yy, 38f, -1, x, colW, goldTxt = true)
+        if (L0.incl().isNotEmpty()) yy = text(L0.incl(), yy, 24f, 0xFFB9AE95.toInt(), x, colW, bold = false)
+        yy += 10
         val (ha, hb) = heroTech(L0, st.sv)
         val hr = RectF(x + 14, yy, x + colW - 14, yy + 10)
         val hh = StaticLayout.Builder.obtain(tr(hb), 0, tr(hb).length, tp(24f, 0), (colW - 60).toInt()).build().height
@@ -411,7 +414,7 @@ fun LensChoices(st: AppState, title: String, cur: Int, other: Int, onPick: (Int)
             Spacer(Modifier.height(6.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(br.flag, fontSize = 18.sp)
-                ls.forEach { (i, t) -> Chip((if (Lang.en) t.en else t.ar) + " · ${t.pr}", cur == i) { if (i != other) onPick(i) } }
+                ls.forEach { (i, t) -> Chip((if (Lang.en) t.en else t.ar) + " · " + t.priceNum(), cur == i) { if (i != other) onPick(i) } }
             }
         }
     }
@@ -427,7 +430,7 @@ fun LensButton(t: Lens, sel: Boolean, modifier: Modifier, onClick: () -> Unit) {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (Lang.en) androidx.compose.ui.unit.LayoutDirection.Ltr else androidx.compose.ui.unit.LayoutDirection.Rtl) {
             Text(t.brand.flag + " " + (if (Lang.en) t.brand.en else t.brand.ar), style = MaterialTheme.typography.labelSmall, color = C.soft, maxLines = 1)
             Text(t.tier() + " ▾", style = MaterialTheme.typography.labelLarge, color = C.ink, maxLines = 1)
-            Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+            Text(t.price(), style = MaterialTheme.typography.labelSmall, color = C.gold)
         }
     }
 }
@@ -439,7 +442,7 @@ fun CompareCard(st: AppState) {
     var ia by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(st.i) }
     var ib by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(if (st.cmp >= 0) st.cmp else st.lowerOf(st.i).coerceAtLeast(0)) }
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(-1) }
-    val bmp = remember(ia, ib, st.sv, Lang.en) { drawCompare(ctx, st, ia, ib) }
+    val bmp = remember(ia, ib, st.sv, Lang.en, AddOn.cur) { drawCompare(ctx, st, ia, ib) }
     Column(Modifier.fillMaxSize().background(Color(0xF2080D20)).topSafe().navigationBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("⚖️ مقارنة العدسات", "⚖️ Lens comparison"), style = MaterialTheme.typography.titleMedium, color = C.gold, modifier = Modifier.weight(1f))
@@ -452,6 +455,7 @@ fun CompareCard(st: AppState) {
                 listOf(0 to ia, 1 to ib).forEach { (k, li) -> LensButton(st.lenses[li], open == k, Modifier.weight(1f)) { open = if (open == k) -1 else k } }
             }
         }
+        AddOnRow(Modifier.padding(top = 8.dp))
         if (open >= 0) {
             Spacer(Modifier.height(8.dp))
             LensChoices(st, if (open == 0) L("اختار العدسة اللي على الشمال", "Pick the left lens") else L("اختار العدسة اللي على اليمين", "Pick the right lens"),

@@ -496,6 +496,7 @@ fun LensPicker(st: AppState) {
                 color = if (st.pinMode) C.goldInk else C.gold, modifier = Modifier.clip(RoundedCornerShape(50)).background(if (st.pinMode) C.gold else Color.Transparent)
                     .border(1.dp, C.gold, RoundedCornerShape(50)).clickable { if (st.pinMode) st.endPins() else st.startPins() }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
+        AddOnRow(Modifier.padding(top = 8.dp))
         if (st.pinMode) Text(L("اختار عدستين أو أكتر من أي ماركة · اخترت ${st.pins.size}", "Pick two or more lenses from any brand · ${st.pins.size} picked"), style = MaterialTheme.typography.labelSmall, color = C.soft, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.bg2).padding(4.dp)) {
@@ -518,7 +519,7 @@ fun LensPicker(st: AppState) {
                     .border(if (on) 2.dp else 1.dp, if (on) C.gold else C.line, RoundedCornerShape(16.dp)).clickable { if (st.pinMode) st.togglePin(k) else st.i = k }.padding(vertical = 10.dp, horizontal = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text((if (pinned) "📌 " else "") + t.tier(), style = MaterialTheme.typography.titleSmall, color = C.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+                    Text(t.price(), style = MaterialTheme.typography.labelSmall, color = C.gold, maxLines = 1)
                 }
             }
         }
@@ -537,7 +538,7 @@ fun ShortlistBar(st: AppState, modifier: Modifier = Modifier, price: Boolean = t
             Column(Modifier.clip(RoundedCornerShape(50)).background(if (on) C.gold else Color.Transparent).clickable { st.i = k }.padding(horizontal = 10.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(t.brand.flag + " " + t.tier(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (on) C.goldInk else C.ink, fontFamily = Plex, maxLines = 1)
-                if (price) Text("${t.pr}", fontSize = 10.sp, color = if (on) C.goldInk else C.gold, fontFamily = Plex)
+                if (price) Text(t.priceNum(), fontSize = 10.sp, color = if (on) C.goldInk else C.gold, fontFamily = Plex)
             }
         }
         Text("✕", fontSize = 14.sp, color = C.soft, modifier = Modifier.clip(CircleShape).clickable { st.pins.clear(); st.pinMode = false }.padding(horizontal = 8.dp, vertical = 4.dp))
@@ -554,8 +555,9 @@ fun LensDetails(st: AppState, t: Lens) {
                 Text(t.brand.flag + " " + tr("صناعة " + t.brand.from), style = MaterialTheme.typography.labelMedium, color = C.soft)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("${t.pr}", style = MaterialTheme.typography.headlineSmall, color = C.gold)
-                Text(L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+                Text(t.priceNum(), style = MaterialTheme.typography.headlineSmall, color = C.gold)
+                Text(if (t.total() == null) t.priceFull() else L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+                if (t.incl().isNotEmpty()) Text(t.incl(), style = MaterialTheme.typography.labelSmall, color = C.soft)
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -762,7 +764,7 @@ fun ComparePickerBody(st: AppState, close: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Tick(on)
                     Text(t.brand.flag + " " + t.name(), style = MaterialTheme.typography.labelLarge, color = C.ink, modifier = Modifier.weight(1f))
-                    Text("${t.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelMedium, color = C.gold)
+                    Text(t.price(), style = MaterialTheme.typography.labelMedium, color = C.gold)
                 }
             }
         }
@@ -814,7 +816,7 @@ fun PinPanel(st: AppState, modifier: Modifier = Modifier) {
                             if (on) Text("✓", fontSize = 13.sp, lineHeight = 15.sp, color = C.goldInk, fontWeight = FontWeight.Bold)
                         }
                         Column { Text(t.tier(), style = MaterialTheme.typography.labelMedium, color = C.ink, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${t.pr}", style = MaterialTheme.typography.labelSmall, color = C.gold) }
+                            Text(t.priceNum(), style = MaterialTheme.typography.labelSmall, color = C.gold) }
                     }
                 }
             }
@@ -843,14 +845,17 @@ fun FullSim(st: AppState) {
             Chip("🕶️", st.tint != "none" || st.tintOpen) { if (st.pinMode) st.endPins(); st.tintOpen = !st.tintOpen }
             // which smart lens is on now; tap to switch between photochromic and Transitions
             if (st.tint != "none") { Spacer(Modifier.width(6.dp))
-                Chip(if (st.tint == "gen8") L("✨ ترانزشن Gen 8", "✨ Transitions Gen 8") else L("🌗 فوتوكروميك", "🌗 Photochromic"), true) { st.setTintType(if (st.tint == "gen8") "photo" else "gen8") } }
+                Chip(if (st.tint == "gen8") L("✨ ترانزشن", "✨ Gen 8") else L("🌗 فوتو", "🌗 Photo"), true) { st.setTintType(if (st.tint == "gen8") "photo" else "gen8") } }
             if (st.techs().isNotEmpty()) { Spacer(Modifier.width(6.dp)); Chip("⚙️", st.demo != null || st.techOpen) { if (st.techs().size > 1) st.techOpen = !st.techOpen else st.demo = st.techs().first() } }
             Spacer(Modifier.weight(1f))
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn(if (Lang.en) "‹" else "›") { st.step(-1) }
-                Column(Modifier.padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // tap the price to choose what it includes
+                var ask by remember { mutableStateOf(false) }
+                Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { ask = true }.padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(st.lens.name(), style = MaterialTheme.typography.titleSmall, color = C.ink)
-                    Text("${st.lens.pr} " + L("ريال", "SAR"), style = MaterialTheme.typography.labelSmall, color = C.gold)
+                    Text((if (AddOn.cur == "photo") st.lens.price() + L(" شامل فوتو", " incl. photo") else st.lens.priceFull()) + " ▾", style = MaterialTheme.typography.labelSmall, color = C.gold, maxLines = 1)
+                    AddOnMenu(ask) { ask = false }
                 }
                 IconBtn(if (Lang.en) "›" else "‹") { st.step(1) }
             }
