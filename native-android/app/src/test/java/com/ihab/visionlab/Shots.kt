@@ -70,6 +70,13 @@ class Shots {
     }
     @Test fun cmpZones() { val s = st(); s.open(true); s.i = 2; s.cmp = 0; shot("30-cmp") { CompareCard(s) } }
     @Test @Config(qualifiers = "w384dp-h854dp-xxhdpi") fun coatTiles() { org.robolectric.RuntimeEnvironment.setFontScale(1.2f); val s = st(true); s.i = 4; shot("31-coats") { LensDetails(s, s.lenses[4]) } }
+    @Test @Config(qualifiers = "w915dp-h412dp-xxhdpi") fun pinOrder() {
+        val s = st(); listOf(6, 2, 4, 0, 3, 1).forEach { s.togglePin(it) }
+        assert(s.pins.toList() == listOf(0, 1, 2, 3, 4, 6)) { s.pins.toList() }
+        s.i = 2; s.step(1); assert(s.i == 3) // Optima -> Premier, although Premier is cheaper
+        shot("50-pin-order") { FullSim(s) }
+        shot("51-live-order") { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.DarkGray)) { LabUi(LabState(s.pins.toList(), 2f)) {} } }
+    }
     @Test fun pinLogic() { val s = st(); s.i = 1; s.startPins(); s.endPins(); assert(s.pins.isEmpty())
         s.startPins(); s.togglePin(3); s.togglePin(7); s.togglePin(5); s.endPins(); val seen = (1..8).map { s.step(1); s.i }.toSet(); assert(seen == setOf(1, 3, 5, 7)) { "$seen" } }
     @Test fun pinBar() { val s = st(); s.togglePin(1); s.togglePin(3); s.togglePin(7); s.i = 3; shot("23-pin-bar") { MainScreen(s) } }

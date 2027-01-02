@@ -34,6 +34,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -196,7 +198,7 @@ class LiveLabActivity : ComponentActivity(), SensorEventListener {
             val pinned = if (st.shortlist) st.pins.toList() else emptyList()
             val opts: List<Int>; val sel: Int
             if (st.sv) { opts = pinned.ifEmpty { LENS_SV.indices.toList() }.sorted(); sel = opts.indexOf(st.i).coerceAtLeast(0) }
-            else { opts = if (pinned.isNotEmpty()) pinned.take(3) else listOf(0, st.i, 8).distinct().sorted(); sel = opts.indexOf(st.i) + 1 }
+            else { opts = if (pinned.isNotEmpty()) pinned else listOf(0, st.i, 8).distinct().sorted(); sel = opts.indexOf(st.i) + 1 }
             try {
                 ctx.startActivity(Intent(ctx, LiveLabActivity::class.java).putExtra("opts", opts.toIntArray()).putExtra("sel", sel).putExtra("sv", st.sv)
                     .putExtra("add", st.rx.add).putExtra("sph", st.rx.sph).putExtra("cyl", st.rx.cyl))
@@ -413,7 +415,9 @@ fun LabUi(st: LabState, onClose: () -> Unit) {
                 Chip(L("🔄 تلقائي", "🔄 Auto"), st.auto, accent = C.blue) { st.auto = !st.auto }
                 listOf(L("🏬 بعيد", "🏬 Far"), L("💻 شاشة", "💻 Screen"), L("📖 قراءة", "📖 Reading")).forEachIndexed { k, s -> Chip(s, st.dist == k) { st.auto = false; st.dist = k } }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Spacer(Modifier.width(8.dp))
+            // a long shortlist scrolls sideways
+            Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip(L("👓 سنجل", "👓 Single"), st.sel == 0) { st.sel = 0 }
                 st.opts.forEachIndexed { k, i -> val t = LENS_PAL[i]; Chip(t.brand.flag + " " + t.tier(), st.sel == k + 1) { st.sel = k + 1 } }
             }

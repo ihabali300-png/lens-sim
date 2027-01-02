@@ -127,7 +127,8 @@ class AppState(ctx: Context) {
     val pins = androidx.compose.runtime.mutableStateListOf<Int>()
     var pinMode by mutableStateOf(false)
     val shortlist get() = pins.size >= 2
-    fun togglePin(k: Int) { if (k in pins) pins.remove(k) else { pins.add(k); pins.sortBy { lenses[it].pr } } }
+    /* kept by brand (Korean, Japanese, German), then by price inside each brand */
+    fun togglePin(k: Int) { if (k in pins) pins.remove(k) else { pins.add(k); pins.sortWith(compareBy({ lenses[it].b }, { lenses[it].pr })) } }
     /* open the picking mode with the lens on screen already ticked */
     fun startPins() { if (pins.isEmpty()) pins.add(i); tintOpen = false; techOpen = false; pinMode = true }
     /* one lens alone is not a comparison, so it is dropped */
