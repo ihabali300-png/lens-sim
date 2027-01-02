@@ -496,7 +496,7 @@ fun LensPicker(st: AppState) {
                 color = if (st.pinMode) C.goldInk else C.gold, modifier = Modifier.clip(RoundedCornerShape(50)).background(if (st.pinMode) C.gold else Color.Transparent)
                     .border(1.dp, C.gold, RoundedCornerShape(50)).clickable { if (st.pinMode) st.endPins() else st.startPins() }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
-        AddOnRow(Modifier.padding(top = 8.dp))
+        AddOnButton(brand, Modifier.padding(top = 10.dp))
         if (st.pinMode) Text(L("اختار عدستين أو أكتر من أي ماركة · اخترت ${st.pins.size}", "Pick two or more lenses from any brand · ${st.pins.size} picked"), style = MaterialTheme.typography.labelSmall, color = C.soft, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.bg2).padding(4.dp)) {
@@ -826,7 +826,8 @@ fun PinPanel(st: AppState, modifier: Modifier = Modifier) {
 
 /* ---------- full screen (landscape) ---------- */
 @Composable
-fun FullSim(st: AppState) {
+fun FullSim(st: AppState, addStart: Boolean = false) {
+    var addOpen by remember { mutableStateOf(addStart) }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         SimView(st, Modifier.fillMaxSize(), full = true)
         if (st.tint != "none") TintTag(st, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(10.dp))
@@ -834,6 +835,7 @@ fun FullSim(st: AppState) {
         if (st.pinMode) PinPanel(st, Modifier.align(Alignment.BottomCenter).padding(bottom = 66.dp))
         if (st.techOpen && st.techs().size > 1) TechChips(st, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 10.dp, bottom = 62.dp).clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).padding(5.dp))
         if (st.tintOpen) Box(Modifier.align(Alignment.BottomEnd).padding(start = 10.dp, end = 10.dp, bottom = 64.dp).widthIn(max = 380.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState())) { TintPanel(st) }
+        if (addOpen && !st.pinMode) AddOnPanel(st.lens.b, Modifier.align(Alignment.BottomCenter).padding(bottom = 66.dp)) { addOpen = false }
         // controls at the bottom, under the thumbs
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("✕") { st.endPins(); st.full = false }
@@ -842,7 +844,8 @@ fun FullSim(st: AppState) {
             Spacer(Modifier.width(6.dp))
             Chip(L("👁️ عينك", "👁️ Eye"), st.eyeOn) { st.eyeOn = !st.eyeOn; if (st.eyeOn) { st.eyeX = 0f; st.eyeY = -2.4f } else st.swimA = 0f }
             Spacer(Modifier.width(6.dp))
-            Chip("🕶️", st.tint != "none" || st.tintOpen) { if (st.pinMode) st.endPins(); st.tintOpen = !st.tintOpen }
+            Chip("🕶️", st.tint != "none" || st.tintOpen) { if (st.pinMode) st.endPins(); addOpen = false; st.tintOpen = !st.tintOpen }
+            Spacer(Modifier.width(6.dp)); Chip("💰", AddOn.cur != "none" || addOpen) { if (st.pinMode) st.endPins(); st.tintOpen = false; addOpen = !addOpen }
             // which smart lens is on now; tap to switch between photochromic and Transitions
             if (st.tint != "none") { Spacer(Modifier.width(6.dp))
                 Chip(if (st.tint == "gen8") L("✨ ترانزشن", "✨ Gen 8") else L("🌗 فوتو", "🌗 Photo"), true) { st.setTintType(if (st.tint == "gen8") "photo" else "gen8") } }
@@ -850,12 +853,10 @@ fun FullSim(st: AppState) {
             Spacer(Modifier.weight(1f))
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC0B1128)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBtn(if (Lang.en) "‹" else "›") { st.step(-1) }
-                // tap the price to choose what it includes
-                var ask by remember { mutableStateOf(false) }
-                Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { ask = true }.padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // tapping the price opens the add-ons too
+                Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { addOpen = !addOpen }.padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(st.lens.name(), style = MaterialTheme.typography.titleSmall, color = C.ink)
                     Text((if (AddOn.cur == "photo") st.lens.price() + L(" شامل فوتو", " incl. photo") else st.lens.priceFull()) + " ▾", style = MaterialTheme.typography.labelSmall, color = C.gold, maxLines = 1)
-                    AddOnMenu(ask) { ask = false }
                 }
                 IconBtn(if (Lang.en) "›" else "‹") { st.step(1) }
             }

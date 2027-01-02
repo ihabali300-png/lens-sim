@@ -60,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -371,6 +372,7 @@ fun labRot(r: Int): FloatArray = when (r) {
 /* ---------- controls ---------- */
 @Composable
 fun LabUi(st: LabState, onClose: () -> Unit) {
+    var addOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()
         .pointerInput(Unit) { detectDragGestures { ch, d -> ch.consume(); st.dx = (st.dx + d.x / size.width).coerceIn(-.3f, .3f); st.dy = (st.dy + d.y / size.height).coerceIn(-.25f, .25f) } }
         .pointerInput(Unit) { detectTapGestures(onLongPress = { st.bare = true }, onPress = { tryAwaitRelease(); st.bare = false }) }) {
@@ -385,6 +387,8 @@ fun LabUi(st: LabState, onClose: () -> Unit) {
                 Text(if (st.add == 0f) L("بدون ADD", "No ADD") else "ADD +" + String.format(java.util.Locale.US, "%.2f", st.add), style = MaterialTheme.typography.labelMedium, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.width(84.dp))
                 IconBtn("−") { st.add = if (st.add <= .75f) 0f else st.add - .25f }
             }
+            // prices show on the single vision lenses only, so the add-on button does too
+            if (st.sv) { Chip((if (AddOn.cur == "none") L("+ إضافة", "+ Add-on") else "✓ " + AddOn.name()), AddOn.cur != "none") { addOpen = !addOpen }; if (addOpen) AddOnPanel(-1) { addOpen = false } }
             LabTag("${st.fps} " + L("إطار", "fps") + " · " + if (st.heat >= 3) L("🔥 الموبايل سخن", "🔥 Phone is hot") else if (st.heat == 2) L("دافي", "Warm") else L("الحرارة عادية", "Cool"), if (st.heat >= 3) C.red else C.soft)
         }
         val msg = st.error
@@ -424,7 +428,8 @@ private fun LensPick(t: Lens, c: Color, step: (Int) -> Unit) {
         IconBtn("‹") { step(-1) }
         Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(t.brand.flag + " " + t.tier(), style = MaterialTheme.typography.titleSmall, color = C.ink, maxLines = 1)
-            Text(t.priceFull(), style = MaterialTheme.typography.labelSmall, color = c)
+            // the row is left to right; the price keeps its own reading direction
+            Text((if (Lang.en) "" else "\u200F") + t.priceFull(), maxLines = 1, style = MaterialTheme.typography.labelSmall, color = c)
         }
         IconBtn("›") { step(1) }
     }

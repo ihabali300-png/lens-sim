@@ -155,7 +155,7 @@ private fun FinderResult(st: AppState, pk: Pick, restart: () -> Unit) {
                 Spacer(Modifier.width(10.dp)); DesIcon(t.d, 32.dp)
                 Text(if (Lang.en) t.design.en else t.design.ar, style = MaterialTheme.typography.labelMedium, color = C.soft)
             }
-            AddOnRow(Modifier.padding(top = 8.dp))
+            AddOnButton(t.b, Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(14.dp))
             Text(L("ليه دي؟", "Why this one?"), style = MaterialTheme.typography.titleSmall, color = C.ink)
             pk.why.forEach { Text(tr(it), style = MaterialTheme.typography.bodyMedium, color = C.ink, modifier = Modifier.padding(top = 6.dp)) }

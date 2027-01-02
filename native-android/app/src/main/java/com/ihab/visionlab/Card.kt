@@ -274,7 +274,7 @@ fun CardScreen(st: AppState) {
         Spacer(Modifier.height(10.dp))
         var pick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         LensButton(st.lens, pick, Modifier.fillMaxWidth()) { pick = !pick }
-        AddOnRow(Modifier.padding(top = 8.dp))
+        AddOnButton(st.lens.b, Modifier.padding(top = 8.dp))
         if (pick) { Spacer(Modifier.height(8.dp)); LensChoices(st, L("اختار العدسة", "Pick a lens"), st.i, -1) { i -> st.i = i; pick = false } }
         Spacer(Modifier.height(10.dp))
         Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -455,7 +455,7 @@ fun CompareCard(st: AppState) {
                 listOf(0 to ia, 1 to ib).forEach { (k, li) -> LensButton(st.lenses[li], open == k, Modifier.weight(1f)) { open = if (open == k) -1 else k } }
             }
         }
-        AddOnRow(Modifier.padding(top = 8.dp))
+        AddOnButton(modifier = Modifier.padding(top = 8.dp))
         if (open >= 0) {
             Spacer(Modifier.height(8.dp))
             LensChoices(st, if (open == 0) L("اختار العدسة اللي على الشمال", "Pick the left lens") else L("اختار العدسة اللي على اليمين", "Pick the right lens"),
